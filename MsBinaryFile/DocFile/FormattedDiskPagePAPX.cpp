@@ -143,6 +143,8 @@ namespace DocFileFormat
 
 		for (unsigned char i = 0; i < crun; i++)
 		{
+			if (j > 511)
+				break;
 			BX bx;
 			bx.wordOffset = bytes[j];
 			j++;
