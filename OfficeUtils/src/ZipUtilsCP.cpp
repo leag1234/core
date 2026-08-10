@@ -347,6 +347,14 @@ namespace ZLibZipUtils
 			!NSPackagePath::Resolve(unzip_dir, unzip_dir, filenameW_withoutpath, output_withoutpath))
 			return UNZ_BADZIPFILE;
 
+		if (NULL != unzip_dir)
+		{
+			const std::wstring& wsWriteFilePath = (0 == (*popt_extract_without_path)) ? output : output_withoutpath;
+
+			if (!NSSystemPath::IsPathInDirectory(unzip_dir, wsWriteFilePath))
+				return UNZ_INTERNALERROR;
+		}
+
 		if (filenameW_withoutpath.empty())
 		{
 			if (!get_file(uf, NULL, 0, password)) return UNZ_BADZIPFILE;
