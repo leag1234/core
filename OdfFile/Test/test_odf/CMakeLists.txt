@@ -44,6 +44,7 @@ add_core_gtest(
             common.cpp
             number_styles.cpp
             odf2ooxml_style_parent_cycle.cpp
+            odt2docx_svm_relative_map_mode.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
