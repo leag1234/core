@@ -189,6 +189,7 @@ namespace Oox2Odf
 		void convert_global_comments();
 		bool global_comments_done = false;
 		OOX::Logic::CSectionProperty *prev_page_section_props = NULL;
+		OOX::Logic::CSectionProperty *active_page_props = NULL; // page properties of the page style in force
         void convert_hdr_ftr		(std::wstring sId);
 
 		void convert(OOX::Logic::CSdtContent			*oox_sdt);

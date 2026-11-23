@@ -1974,9 +1974,15 @@ void DocxConverter::convert(OOX::Logic::CSectionProperty* oox_section_pr, bool b
 	{
 		return;
 	}
+	// a section that does not follow another one but whose page is not the one of the default page style (built from the
+	// properties of the document) needs a page style of its own, like every section after the first one
+	const bool follows_section = master_name.empty() && (prev_page_section_props != NULL
+		|| (active_page_props && false == same_page_geometry(active_page_props, oox_section_pr)));
 	if (master_name.empty()) prev_page_section_props = oox_section_pr;
+	if (master_name == L"Standard") active_page_props = oox_section_pr;
 
 	bool bDefault = (master_name == L"Standard");
+	bool assign_master_page = false;
 
 	if (!bDefault)
 	{
@@ -1993,6 +1999,17 @@ void DocxConverter::convert(OOX::Logic::CSectionProperty* oox_section_pr, bool b
 	if (!bSection || continuous == false)
 	{
 		odt_context->page_layout_context()->add_master_page(master_name);
+
+		// the page style has to be given to the paragraph that opens the section, whether or not the section has headers
+		// and footers of its own (the block below only runs for those that need them written): without it the page
+		// style is never used and the pages run together (a landscape page, a new first page...).
+		// The flag is raised only after the headers and footers are written (end of this function): raised here, the
+		// first header paragraph would consume it and put the page style on the last paragraph of the previous section.
+		if (!bDefault && follows_section)
+		{
+			assign_master_page = true;
+			active_page_props = oox_section_pr;
+		}
 	}
 
 	if (oox_section_pr->m_oPgMar.IsInit())
@@ -2180,7 +2197,14 @@ void DocxConverter::convert(OOX::Logic::CSectionProperty* oox_section_pr, bool b
 	}
 
 	OOX::Logic::CSectionProperty* sect = last_section_properties ? last_section_properties : oox_section_pr;
-	if (/*continuous == false || */oox_section_pr->m_oTitlePg.IsInit() || bAlways || sect->m_arrHeaderReference.empty() || sect->m_arrFooterReference.empty())
+
+	// a new page style whose section has headers or footers of its own gets them, not those of the first section;
+	// this includes the first section when its page differs from the default page style (a landscape first page)
+	const bool own_header_footer = follows_section && (!bSection || continuous == false)
+		&& (false == oox_section_pr->m_arrHeaderReference.empty() || false == oox_section_pr->m_arrFooterReference.empty());
+	if (own_header_footer) sect = oox_section_pr;
+
+	if (/*continuous == false || */own_header_footer || oox_section_pr->m_oTitlePg.IsInit() || bAlways || sect->m_arrHeaderReference.empty() || sect->m_arrFooterReference.empty())
 	{
 		bool present_title_page = sect->m_oTitlePg.IsInit() ? true : false;
 		bool present_odd_even_pages = odt_context->page_layout_context()->even_and_left_headers_;
@@ -2259,6 +2283,8 @@ void DocxConverter::convert(OOX::Logic::CSectionProperty* oox_section_pr, bool b
 		//odt_context->set_master_page_name(odt_context->page_layout_context()->last_master() ?
 		//									  odt_context->page_layout_context()->last_master()->get_name() : L"");
 	}
+	if (assign_master_page)
+		odt_context->is_paragraph_in_current_section_ = true; // headers and footers written: the next body paragraph gets the page style
 	if (oox_section_pr->m_oLnNumType.IsInit())
 	{
 		odf_writer::office_element_ptr lnNum_elm;
