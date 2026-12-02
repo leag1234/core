@@ -23,6 +23,7 @@ static std::string empty_tags          = "|area|base|basefont|bgsound|br|command
 static std::string preserve_whitespace = "|pre|textarea|script|style|";
 static std::string special_handling    = "|html|body|";
 static std::string treat_like_inline   = "|p|";
+static std::string treat_like_inline_spaces = "|td|th|li|h1|h2|h3|h4|h5|h6|dt|dd|caption|figcaption|summary|label|";
 
 static std::vector<std::string> html_tags = {"div","span","a","img","p","h1","h2","h3","h4","h5","h6",
                                              "ul", "ol", "li","td","tr","table","thead","tbody","tfoot","th",
@@ -509,6 +510,7 @@ static void prettyprint_contents(GumboNode* node, NSStringUtils::CStringBuilderA
 	bool keep_whitespace        = preserve_whitespace.find(key) != std::string::npos;
 	bool is_inline              = nonbreaking_inline.find(key) != std::string::npos;
 	bool is_like_inline         = treat_like_inline.find(key) != std::string::npos;
+	bool is_like_inline_spaces  = treat_like_inline_spaces.find(key) != std::string::npos;
 
 	GumboVector* children = &node->v.element.children;
 
@@ -537,6 +539,8 @@ static void prettyprint_contents(GumboNode* node, NSStringUtils::CStringBuilderA
 		else if (child->type == GUMBO_NODE_WHITESPACE)
 		{
 			if (keep_whitespace || is_inline || is_like_inline)
+				contents.WriteString(child->v.text.text);
+			else if (is_like_inline_spaces && std::string(child->v.text.text).find_first_of("\n\r") == std::string::npos)
 				contents.WriteString(child->v.text.text);
 		}
 		else if (child->type != GUMBO_NODE_COMMENT)

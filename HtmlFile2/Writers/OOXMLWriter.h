@@ -108,6 +108,7 @@ class COOXMLWriter : public IWriter
 
 	std::stack<std::wstring> m_arDivId;
 	bool m_bWasDivs;
+	std::vector<bool> m_arLiHasP;
 
 	std::map<std::wstring, std::wstring> m_mFootnotes; // Footnotes
 	std::map<std::wstring, UINT>         m_mBookmarks; // Bookmarks
@@ -186,6 +187,8 @@ public:
 
 	void IncreaseListId();
 	int GetListId() const;
+	void OpenListElement();
+	void CloseListElement();
 
 	std::wstring FindFootnote(const std::wstring& wsId);
 	void OpenFootnote(const std::wstring& wsFootnoteID);

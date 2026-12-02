@@ -56,6 +56,17 @@ COOXMLWriter::COOXMLWriter(THTMLParameters* pHTMLParameters, NSCSS::CCssCalculat
 	m_arStates.top().m_pCurrentDocument = &m_oDocXml;
 }
 
+void COOXMLWriter::OpenListElement()
+{
+	m_arLiHasP.push_back(false);
+}
+
+void COOXMLWriter::CloseListElement()
+{
+	if (!m_arLiHasP.empty())
+		m_arLiHasP.pop_back();
+}
+
 void COOXMLWriter::SetSrcDirectory(const std::wstring& wsPath)
 {
 	m_pSrcPath = &wsPath;
@@ -276,6 +287,15 @@ void COOXMLWriter::Begin(const std::wstring& wsDst)
 	m_oStylesXml += L"<w:style w:type=\"character\" w:styleId=\"footnote\"><w:name w:val=\"footnote reference\"/><w:uiPriority w:val=\"99\"/><w:unhideWhenUsed/><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr></w:style><w:style w:type=\"paragraph\" w:styleId=\"footnote-p\"><w:name w:val=\"footnote text\"/><w:basedOn w:val=\"normal\"/><w:link w:val=\"footnote-c\"/><w:uiPriority w:val=\"99\"/><w:semiHidden/><w:unhideWhenUsed/><w:rPr><w:sz w:val=\"18\"/></w:rPr><w:pPr><w:spacing w:lineRule=\"auto\" w:line=\"240\" w:after=\"40\"/></w:pPr></w:style><w:style w:type=\"character\" w:styleId=\"footnote-c\" w:customStyle=\"1\"><w:name w:val=\"footnote text character\"/><w:link w:val=\"footnote-p\"/><w:uiPriority w:val=\"99\"/><w:rPr><w:sz w:val=\"18\"/></w:rPr></w:style>";
 	// Web style by default
 	m_oStylesXml += L"<w:style w:type=\"paragraph\" w:styleId=\"normal-web\"><w:name w:val=\"Normal (Web)\"/><w:basedOn w:val=\"normal\"/><w:uiPriority w:val=\"99\"/><w:semiHidden/><w:unhideWhenUsed/><w:pPr><w:spacing w:before=\"100\" w:beforeAutospacing=\"1\" w:after=\"100\" w:afterAutospacing=\"1\"/></w:pPr></w:style>";
+	// Built-in styles used by HTML and Markdown imports
+	m_oStylesXml += L"<w:style w:type=\"paragraph\" w:styleId=\"Heading1\"><w:name w:val=\"Heading 1\"/><w:basedOn w:val=\"normal\"/><w:next w:val=\"normal\"/><w:qFormat/><w:uiPriority w:val=\"9\"/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before=\"240\" w:after=\"0\"/><w:outlineLvl w:val=\"0\"/></w:pPr><w:rPr><w:b/><w:sz w:val=\"40\"/><w:szCs w:val=\"40\"/></w:rPr></w:style>";
+	m_oStylesXml += L"<w:style w:type=\"paragraph\" w:styleId=\"Heading2\"><w:name w:val=\"Heading 2\"/><w:basedOn w:val=\"normal\"/><w:next w:val=\"normal\"/><w:qFormat/><w:uiPriority w:val=\"9\"/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before=\"200\" w:after=\"0\"/><w:outlineLvl w:val=\"1\"/></w:pPr><w:rPr><w:b/><w:sz w:val=\"32\"/><w:szCs w:val=\"32\"/></w:rPr></w:style>";
+	m_oStylesXml += L"<w:style w:type=\"paragraph\" w:styleId=\"Heading3\"><w:name w:val=\"Heading 3\"/><w:basedOn w:val=\"normal\"/><w:next w:val=\"normal\"/><w:qFormat/><w:uiPriority w:val=\"9\"/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before=\"200\" w:after=\"0\"/><w:outlineLvl w:val=\"2\"/></w:pPr><w:rPr><w:b/><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/></w:rPr></w:style>";
+	m_oStylesXml += L"<w:style w:type=\"paragraph\" w:styleId=\"Heading4\"><w:name w:val=\"Heading 4\"/><w:basedOn w:val=\"normal\"/><w:next w:val=\"normal\"/><w:qFormat/><w:uiPriority w:val=\"9\"/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before=\"200\" w:after=\"0\"/><w:outlineLvl w:val=\"3\"/></w:pPr><w:rPr><w:b/><w:sz w:val=\"24\"/><w:szCs w:val=\"24\"/></w:rPr></w:style>";
+	m_oStylesXml += L"<w:style w:type=\"paragraph\" w:styleId=\"Heading5\"><w:name w:val=\"Heading 5\"/><w:basedOn w:val=\"normal\"/><w:next w:val=\"normal\"/><w:qFormat/><w:uiPriority w:val=\"9\"/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before=\"200\" w:after=\"0\"/><w:outlineLvl w:val=\"4\"/></w:pPr><w:rPr><w:b/><w:sz w:val=\"22\"/><w:szCs w:val=\"22\"/></w:rPr></w:style>";
+	m_oStylesXml += L"<w:style w:type=\"paragraph\" w:styleId=\"Heading6\"><w:name w:val=\"Heading 6\"/><w:basedOn w:val=\"normal\"/><w:next w:val=\"normal\"/><w:qFormat/><w:uiPriority w:val=\"9\"/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before=\"200\" w:after=\"0\"/><w:outlineLvl w:val=\"5\"/></w:pPr><w:rPr><w:b/><w:i/><w:sz w:val=\"20\"/><w:szCs w:val=\"20\"/></w:rPr></w:style>";
+	m_oStylesXml += L"<w:style w:type=\"paragraph\" w:styleId=\"HTMLPreformatted\"><w:name w:val=\"HTML Preformatted\"/><w:basedOn w:val=\"normal\"/><w:uiPriority w:val=\"99\"/><w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr></w:style>";
+	m_oStylesXml += L"<w:style w:type=\"paragraph\" w:styleId=\"Quote\"><w:name w:val=\"Quote\"/><w:basedOn w:val=\"normal\"/><w:qFormat/><w:uiPriority w:val=\"29\"/><w:pPr><w:ind w:left=\"720\"/><w:spacing w:before=\"100\" w:after=\"100\"/></w:pPr><w:rPr><w:i/></w:rPr></w:style>";
 }
 
 void COOXMLWriter::End(const std::wstring& wsDst)
@@ -698,7 +718,40 @@ std::wstring COOXMLWriter::WritePPr(const std::vector<NSCSS::CNode>& arSelectors
 	if (m_arStates.top().m_bWasPStyle)
 		return L"";
 
-	std::wstring sPStyle = GetStyle(*arSelectors.back().m_pCompiledStyle, true);
+	std::wstring sPStyle;
+	std::wstring wsTagName;
+
+	for (std::vector<NSCSS::CNode>::const_reverse_iterator itNode{arSelectors.crbegin()}; itNode < arSelectors.crend(); ++itNode)
+	{
+		const std::wstring& wsCurrentTagName{itNode->m_wsName};
+
+		if (L"h1" == wsCurrentTagName || L"h2" == wsCurrentTagName || L"h3" == wsCurrentTagName ||
+			L"h4" == wsCurrentTagName || L"h5" == wsCurrentTagName || L"h6" == wsCurrentTagName ||
+			L"pre" == wsCurrentTagName || L"blockquote" == wsCurrentTagName)
+		{
+			wsTagName = wsCurrentTagName;
+			break;
+		}
+	}
+
+	if (L"h1" == wsTagName)
+		sPStyle = L"Heading1";
+	else if (L"h2" == wsTagName)
+		sPStyle = L"Heading2";
+	else if (L"h3" == wsTagName)
+		sPStyle = L"Heading3";
+	else if (L"h4" == wsTagName)
+		sPStyle = L"Heading4";
+	else if (L"h5" == wsTagName)
+		sPStyle = L"Heading5";
+	else if (L"h6" == wsTagName)
+		sPStyle = L"Heading6";
+	else if (L"pre" == wsTagName)
+		sPStyle = L"HTMLPreformatted";
+	else if (L"blockquote" == wsTagName)
+		sPStyle = L"Quote";
+	else
+		sPStyle = GetStyle(*arSelectors.back().m_pCompiledStyle, true);
 
 	if (sPStyle.empty() && !ElementInTable(arSelectors))
 		sPStyle = L"normal-web";
@@ -747,9 +800,21 @@ std::wstring COOXMLWriter::WritePPr(const std::vector<NSCSS::CNode>& arSelectors
 		++nLiLevel;
 	}
 
-	if (nLiLevel >= 0)
-		m_arStates.top().m_pCurrentDocument->WriteString(L"<w:numPr><w:ilvl w:val=\"" + std::to_wstring(nLiLevel) + L"\"/><w:numId w:val=\"" +
+	if (nLiLevel >= 0 && !m_arLiHasP.empty())
+	{
+		if (!m_arLiHasP.back())
+		{
+			m_arLiHasP.back() = true;
+			m_arStates.top().m_pCurrentDocument->WriteString(L"<w:numPr><w:ilvl w:val=\"" + std::to_wstring(nLiLevel) + L"\"/><w:numId w:val=\"" +
 		                                                 (!bNumberingLi ? L"1" : std::to_wstring(m_nListId)) + L"\"/></w:numPr>");
+		}
+		else
+		{
+			// A further paragraph of the same list item (CommonMark continuation): no bullet, aligned
+			// with the item text (w:left of the numbering levels above).
+			m_arStates.top().m_pCurrentDocument->WriteString(L"<w:ind w:left=\"" + std::to_wstring(720 * (nLiLevel + 1)) + L"\"/>");
+		}
+	}
 
 	if (!m_arDivId.empty() && !bInTable)
 		m_arStates.top().m_pCurrentDocument->WriteString(L"<w:divId w:val=\"" + m_arDivId.top() + L"\"/>");
@@ -851,7 +916,8 @@ bool COOXMLWriter::WriteText(std::wstring wsText, const std::vector<NSCSS::CNode
 		}
 	}
 
-	if (!bPreformatted && wsText.end() == std::find_if_not(wsText.begin(), wsText.end(), [](wchar_t wchChar){ return iswspace(wchChar) && 0xa0 != wchChar;}))
+	if (!bPreformatted && wsText.end() == std::find_if_not(wsText.begin(), wsText.end(), [](wchar_t wchChar){ return iswspace(wchChar) && 0xa0 != wchChar;}) &&
+	    (!m_arStates.top().m_bInP || m_arStates.top().m_bInR || m_arStates.top().m_bWasSpace))
 		return false;
 
 	std::wstring wsHeaderId;

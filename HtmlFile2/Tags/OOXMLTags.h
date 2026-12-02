@@ -93,7 +93,6 @@ public:
 template<>
 class CHorizontalRule<COOXMLWriter> : public CTag<COOXMLWriter>
 {
-	UINT m_unShapeId;
 public:
 	CHorizontalRule(COOXMLWriter* pInterpretator);
 	virtual bool Open(const std::vector<NSCSS::CNode>& arSelectors, const boost::any& oExtraData = boost::any()) override;

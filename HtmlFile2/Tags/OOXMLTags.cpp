@@ -123,6 +123,7 @@ void CAnchor<COOXMLWriter>::Close(const std::vector<NSCSS::CNode>& arSelectors)
 	if (!ValidWriter())
 		return;
 
+	m_pWriter->CloseHyperlink();
 	m_pWriter->ClearHyperlinkData();
 }
 
@@ -310,6 +311,26 @@ bool CImage<COOXMLWriter>::Open(const std::vector<NSCSS::CNode>& arSelectors, co
 		m_pWriter->WriteAlternativeImage(wsAlt, wsSrc, oImageData);
 		return true;
 	}
+
+#if defined(__EMSCRIPTEN__)
+	if (wsSrc.length() > 4 && wsSrc.compare(0, 5, L"http:") == 0)
+	{
+		m_pWriter->SetHyperlinkData(wsSrc, L"Remote image: " + wsSrc, false, L"", false);
+		m_pWriter->WriteText(wsAlt.empty() ? wsSrc : wsAlt, arSelectors);
+		m_pWriter->CloseHyperlink();
+		m_pWriter->ClearHyperlinkData();
+		return true;
+	}
+
+	if (wsSrc.length() > 5 && wsSrc.compare(0, 6, L"https:") == 0)
+	{
+		m_pWriter->SetHyperlinkData(wsSrc, L"Remote image: " + wsSrc, false, L"", false);
+		m_pWriter->WriteText(wsAlt.empty() ? wsSrc : wsAlt, arSelectors);
+		m_pWriter->CloseHyperlink();
+		m_pWriter->ClearHyperlinkData();
+		return true;
+	}
+#endif
 
     std::wstring packageImage;
     if (!m_pWriter->GetCorePath().empty() && wsSrc.compare(0, 5, L"data:") != 0) {
@@ -693,7 +714,7 @@ void CBlockquote<COOXMLWriter>::Close(const std::vector<NSCSS::CNode>& arSelecto
 }
 
 CHorizontalRule<COOXMLWriter>::CHorizontalRule(COOXMLWriter* pWriter)
-	: CTag(pWriter), m_unShapeId(1)
+	: CTag(pWriter)
 {}
 
 bool CHorizontalRule<COOXMLWriter>::Open(const std::vector<NSCSS::CNode>& arSelectors, const boost::any& oExtraData)
@@ -707,87 +728,11 @@ bool CHorizontalRule<COOXMLWriter>::Open(const std::vector<NSCSS::CNode>& arSele
 			return false;
 	}
 
-	NSCSS::NSProperties::CDigit oSize, oWidth;
-	NSCSS::NSProperties::CColor oColor;
-	bool bShade = true;
-	std::wstring wsAlign{L"center"};
-	std::wstring wsValue;
-
-	if (arSelectors.back().GetAttributeValue(L"align", wsValue))
-	{
-		if (NSStringFinder::Equals(L"left", wsValue))
-			wsAlign = L"left";
-		else if (NSStringFinder::Equals(L"right", wsValue))
-			wsAlign = L"right";
-		else if (NSStringFinder::Equals(L"center", wsValue))
-			wsAlign = L"center";
-	}
-
-	if (arSelectors.back().GetAttributeValue(L"color", wsValue))
-		oColor.SetValue(wsValue);
-
-	if (arSelectors.back().GetAttributeValue(L"noshade", wsValue))
-		bShade = false;
-
-	if (arSelectors.back().GetAttributeValue(L"size", wsValue))
-		oSize.SetValue(wsValue);
-
-	if (arSelectors.back().GetAttributeValue(L"width", wsValue))
-		oWidth.SetValue(wsValue);
-
 	XmlString& oCurrentDocument{*m_pWriter->GetCurrentDocument()};
 
 	m_pWriter->OpenP();
-	oCurrentDocument.WriteString(L"<w:pPr><w:jc w:val=\"" + wsAlign + L"\"/></w:pPr>");
-	m_pWriter->OpenR();
-
-	const NSCSS::NSProperties::CPage *pPageData{m_pWriter->GetPageData()};
-
-	const unsigned int unPageWidth{static_cast<unsigned int>((pPageData->GetWidth().ToDouble(NSCSS::Inch) - pPageData->GetMargin().GetLeft().ToDouble(NSCSS::Inch) - pPageData->GetMargin().GetRight().ToDouble(NSCSS::Inch)) * 914400.)};
-
-	std::wstring wsWidth;
-
-	// width is measured in px or %
-	if (!oWidth.Empty())
-		wsWidth = std::to_wstring(static_cast<int>((NSCSS::UnitMeasure::Percent != oWidth.GetUnitMeasure()) ? (NSCSS::CUnitMeasureConverter::ConvertPx(oWidth.ToDouble(), NSCSS::Inch, 96) * 914400.) : oWidth.ToDouble(NSCSS::Inch, unPageWidth)));
-	else
-		wsWidth = std::to_wstring(unPageWidth);
-
-	std::wstring wsHeight{L"14288"};
-
-	// size is measured only in px
-	if (!oSize.Empty())
-		wsHeight = std::to_wstring(static_cast<int>(NSCSS::CUnitMeasureConverter::ConvertPx(oSize.ToDouble(), NSCSS::Inch, 96) * 914400.));
-
-	oCurrentDocument.WriteString(L"<w:rPr><w:noProof/></w:rPr>");
-	oCurrentDocument.WriteString(L"<mc:AlternateContent><mc:Choice Requires=\"wps\"><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">");
-	oCurrentDocument.WriteString(L"<wp:extent cx=\"" + wsWidth + L"\" cy=\"0\"/>");
-	oCurrentDocument.WriteString(L"<wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>");
-	oCurrentDocument.WriteString(L"<wp:docPr id=\"" + std::to_wstring(m_unShapeId) + L"\" name=\"Line " + std::to_wstring(m_unShapeId) + L"\"/>"
-	                                  "<wp:cNvGraphicFramePr/>"
-	                                      "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">"
-	                                            "<a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">"
-	                                                "<wps:wsp>"
-	                                                    "<wps:cNvSpPr/>"
-	                                                    "<wps:spPr>");
-	oCurrentDocument.WriteString(L"<a:xfrm>"
-	                                  "<a:off x=\"0\" y=\"0\"/>"
-	                                  "<a:ext cx=\"" + wsWidth + L"\" cy=\"0\"/>"
-	                              "</a:xfrm>"
-	                              "<a:custGeom><a:pathLst><a:path>"
-	                                  "<a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo>"
-	                                  "<a:lnTo><a:pt x=\"" + wsWidth + L"\" y=\"0\"/></a:lnTo>"
-	                              "</a:path></a:pathLst></a:custGeom>"
-	                              "<a:ln w=\"" + wsHeight + L"\"><a:solidFill><a:srgbClr val=\"" + ((!oColor.Empty()) ? oColor.ToHEX() : L"808080") + L"\"/></a:solidFill></a:ln>");
-
-	if (bShade)
-		oCurrentDocument.WriteString(L"<a:scene3d><a:camera prst=\"orthographicFront\"/><a:lightRig rig=\"threePt\" dir=\"t\"/></a:scene3d><a:sp3d><a:bevelT prst=\"angle\"/></a:sp3d>");
-
-	oCurrentDocument.WriteString(L"</wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></mc:Choice></mc:AlternateContent>");
-
+	oCurrentDocument.WriteString(L"<w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"6\" w:space=\"1\" w:color=\"auto\"/></w:pBdr></w:pPr>");
 	m_pWriter->CloseP();
-
-	++m_unShapeId;
 
 	return true;
 }
@@ -856,7 +801,11 @@ CListElement<COOXMLWriter>::CListElement(COOXMLWriter* pWriter)
 
 bool CListElement<COOXMLWriter>::Open(const std::vector<NSCSS::CNode>& arSelectors, const boost::any& oExtraData)
 {
-	return ValidWriter();
+	if (!ValidWriter())
+		return false;
+
+	m_pWriter->OpenListElement();
+	return true;
 }
 
 void CListElement<COOXMLWriter>::Close(const std::vector<NSCSS::CNode>& arSelectors)
@@ -864,6 +813,7 @@ void CListElement<COOXMLWriter>::Close(const std::vector<NSCSS::CNode>& arSelect
 	if (!ValidWriter())
 		return;
 
+	m_pWriter->CloseListElement();
 	m_pWriter->CloseP();
 }
 
