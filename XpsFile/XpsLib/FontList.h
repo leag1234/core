@@ -22,6 +22,11 @@
  * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
  *
  */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
 #ifndef _XPS_XPSLIB_FONTLIST_H
 #define _XPS_XPSLIB_FONTLIST_H
 
