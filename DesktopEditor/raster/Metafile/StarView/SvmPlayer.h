@@ -52,9 +52,10 @@ public:
 	CSvmDC* RestoreDC();
 	CSvmDC* GetDC();
 
+	// Takes the object over; past the object limit it deletes it at once, so do not use it after the call.
 	void RegisterObject	(CSvmObjectBase* pObject);
-	void SelectObject	(unsigned short ushIndex);
-	void DeleteObject	(unsigned short ushIndex);
+	void SelectObject	(unsigned int unIndex);
+	void DeleteObject	(unsigned int unIndex);
 	
 	CSvmObjectBase *GetLastObject (ESvmObjectType type);
 
@@ -76,8 +77,8 @@ private:
 	CSvmObjectMap				m_mObjects;
 	int							m_nFlags;
 	ESvnRasterOp				m_eRasterOp;
-	unsigned short              m_ushIndex;
-	std::vector<unsigned short> m_vAvailableIndexes;
+	unsigned int                m_unIndex;
+	std::vector<unsigned int>   m_vAvailableIndexes;
 
 };
 
