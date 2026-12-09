@@ -1066,6 +1066,11 @@ void CSvmFile::Read_META_BMP()
 
     Read_META_BMP(bitmap_info, &pBgraBuffer, &ulWidth, &ulHeight );
 
+	// Use the size of the decoded bitmap, as the buffer has that many pixels: the height in the
+	// header is negative for a bitmap stored top-down.
+	bitmap_info.nWidth = ulWidth;
+	bitmap_info.nHeight = ulHeight;
+
 	if (bitmap_info.nHeight >  (unsigned int)m_oBoundingBox.Bottom &&
 	    bitmap_info.nWidth > (unsigned int)m_oBoundingBox.Right && !m_pOutput)
     {
@@ -1216,6 +1221,7 @@ void CSvmFile::Read_META_BMPEX()
    //     if (ulWidth !=  bitmap_info.nWidth && bitmap_info.nWidth % 2 != 0)
 	{
 		bitmap_info.nWidth = ulWidth;
+		bitmap_info.nHeight = ulHeight; // the header's height is negative for a top-down bitmap
 	}
 	//sometimes the original size is incorrectly calculated at the top - if there is a single image inside
 
@@ -1289,6 +1295,7 @@ void CSvmFile::Read_META_BMPEXSCALE()
    //     if (ulWidth !=  bitmap_info.nWidth && bitmap_info.nWidth % 2 != 0)
 	{
 		bitmap_info.nWidth = ulWidth;
+		bitmap_info.nHeight = ulHeight; // the header's height is negative for a top-down bitmap
 	}
 
     if (bitmap_info.nHeight >  (unsigned int)m_oBoundingBox.Bottom &&
@@ -1360,6 +1367,7 @@ void CSvmFile::Read_META_BMPSCALE()
     //if (ulWidth !=  bitmap_info.nWidth && bitmap_info.nWidth % 2 != 0)
     {
         bitmap_info.nWidth = ulWidth;
+        bitmap_info.nHeight = ulHeight; // the header's height is negative for a top-down bitmap
     }
 
     if (bitmap_info.nHeight >  (unsigned int)m_oBoundingBox.Bottom &&
