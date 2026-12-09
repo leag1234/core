@@ -208,6 +208,7 @@ public:
 	int										current_data_points_series_count_;
 	
 	std::vector<odf_category_state>			categories_;
+	std::vector<std::wstring>				pending_series_domains_; // bubble sizes: written after the X domain
 	std::vector<odf_axis_state>				axis_;
 	std::vector<office_element_ptr>			series_;
 	office_element_ptr						plot_area_;
@@ -721,8 +722,7 @@ void odf_chart_context::set_view3D(int rotX, int rotY, int depthPercent, int per
 }
 void odf_chart_context::set_chart_colored(bool val)
 {
-	if (!impl_->current_level_.back().chart_properties) return;
-	impl_->current_level_.back().chart_properties->three_dimensional_ = val;
+	// ODF has no chart-level vary-colors equivalent. Do not turn 2D charts into 3D.
 }
 void odf_chart_context::set_marker_size(int size)
 {
@@ -842,6 +842,10 @@ void odf_chart_context::end_series()
 	{
 		add_domain(impl_->categories_.back().ref);
 	}
+	// ODF bubble series: domain 1 = X values, domain 2 = bubble sizes (values = Y).
+	for (size_t i = 0; i < impl_->pending_series_domains_.size(); i++)
+		add_domain(impl_->pending_series_domains_[i]);
+	impl_->pending_series_domains_.clear();
 	end_element();
 }
 void odf_chart_context::set_label_delete(bool val)
@@ -1606,6 +1610,35 @@ void odf_chart_context::set_axis_visible(bool val)
 	if (!impl_->current_level_.back().chart_properties)return;
 	impl_->current_level_.back().chart_properties->visible_ =  val;
 }
+
+void odf_chart_context::set_axis_number_format(const std::wstring &format_code)
+{
+	if (format_code.empty()) return;
+
+	std::wstring lower = format_code;
+	boost::algorithm::to_lower(lower);
+	if (lower == L"general") return;
+
+	number_format_state format_state = impl_->styles_context_->numbers_styles().add_or_find(-1, format_code);
+	// Only reference a data style that odf_number_styles_context::create_style will really write;
+	// other types (Custom...) produce no element and would leave a dangling data-style-name.
+	switch (format_state.ods_type)
+	{
+	case odf_types::office_value_type::Float:
+	case odf_types::office_value_type::Scientific:
+	case odf_types::office_value_type::Fraction:
+	case odf_types::office_value_type::Currency:
+	case odf_types::office_value_type::Percentage:
+	case odf_types::office_value_type::DateTime:
+	case odf_types::office_value_type::Date:
+	case odf_types::office_value_type::Time:
+	case odf_types::office_value_type::Boolean:
+		break;
+	default:
+		return;
+	}
+	impl_->styles_context_->last_state()->set_data_style_name(format_state.style_name);
+}
 void odf_chart_context::set_axis_dimension(int type)
 {
 	chart_axis *axis = impl_->get_current_axis();
@@ -1823,6 +1856,11 @@ void odf_chart_context::set_category_axis_formula(const std::wstring & oox_ref, 
 	
 	odf_category_state category_state = {odf_ref, format_code, type};
 	impl_->categories_.push_back(category_state);
+}
+
+void odf_chart_context::set_series_domain_formula(const std::wstring & oox_ref)
+{
+	impl_->pending_series_domains_.push_back(impl_->convert_formula(oox_ref));
 }
 
 void odf_chart_context::set_series_pie_explosion(int val)//or series point

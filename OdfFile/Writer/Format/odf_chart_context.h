@@ -111,6 +111,7 @@ public:
 		void start_axis();
 			void set_axis_id(unsigned int id);
 			void set_axis_dimension(int type);
+			void set_axis_number_format(const std::wstring &format_code);
 			void set_axis_orientation(int type);
 			void set_axis_logarithmic(bool val);
 			void set_display_label(bool Val); 
@@ -151,6 +152,7 @@ public:
 
 		void add_domain(const std::wstring & odf_ref);
 		void add_categories(const std::wstring & odf_ref, const std::wstring & format_code, office_element_ptr & axis);
+		void set_series_domain_formula(const std::wstring & oox_ref);
 
 		void set_layout_x(double val,int mode);
 		void set_layout_y(double val,int mode);

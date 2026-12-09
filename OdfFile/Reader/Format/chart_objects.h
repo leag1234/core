@@ -115,6 +115,7 @@ namespace chart {
 
         std::wstring		name_;
 		std::wstring		cell_range_address_;
+		std::vector<std::wstring>	domain_cell_range_addresses_;
 
         std::wstring		label_cell_address_;
 		odf_types::chart_class::type class_;

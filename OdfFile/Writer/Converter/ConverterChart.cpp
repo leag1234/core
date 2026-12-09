@@ -330,6 +330,8 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_CatAx* axis)
 
 	odf_context()->chart_context()->start_axis();
 		odf_context()->chart_context()->set_axis_dimension(1);
+		if (axis->m_numFmt && axis->m_numFmt->m_formatCode.IsInit())
+			odf_context()->chart_context()->set_axis_number_format(*axis->m_numFmt->m_formatCode);
 		if (axis->m_axId.IsInit())
 			odf_context()->chart_context()->set_axis_id(*axis->m_axId);
 		
@@ -383,6 +385,8 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_DateAx* axis)
 
 	odf_context()->chart_context()->start_axis();
 		odf_context()->chart_context()->set_axis_dimension(1);
+		if (axis->m_numFmt && axis->m_numFmt->m_formatCode.IsInit())
+			odf_context()->chart_context()->set_axis_number_format(*axis->m_numFmt->m_formatCode);
 		if (axis->m_axId.IsInit())
 			odf_context()->chart_context()->set_axis_id(*axis->m_axId);
 		
@@ -437,6 +441,9 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_SerAx* axis)
 		odf_context()->chart_context()->set_axis_dimension(1);
 		if (axis->m_axId.IsInit())
 			odf_context()->chart_context()->set_axis_id(*axis->m_axId);
+
+		if (axis->m_numFmt && axis->m_numFmt->m_formatCode.IsInit())
+			odf_context()->chart_context()->set_axis_number_format(*axis->m_numFmt->m_formatCode);
 		
 		convert(axis->m_spPr.GetPointer());
 		
@@ -488,6 +495,8 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_ValAx* axis)
 
 	odf_context()->chart_context()->start_axis();
 		odf_context()->chart_context()->set_axis_dimension(2);
+		if (axis->m_numFmt && axis->m_numFmt->m_formatCode.IsInit())
+			odf_context()->chart_context()->set_axis_number_format(*axis->m_numFmt->m_formatCode);
 		
 		if (axis->m_axId.IsInit())
 			odf_context()->chart_context()->set_axis_id(*axis->m_axId);
@@ -978,7 +987,14 @@ void OoxConverter::convert(OOX::Spreadsheet::CT_BubbleSer* ser)
 
 	odf_context()->chart_context()->start_series(odf_types::chart_class::bubble);
 		convert(ser->m_dLbls);
+		convert(ser->m_xVal, 2);
 		convert(ser->m_yVal);
+		if (ser->m_bubbleSize && ser->m_bubbleSize->m_numRef &&
+			ser->m_bubbleSize->m_numRef->m_f.IsInit())
+		{
+			odf_context()->chart_context()->set_series_domain_formula(
+				*ser->m_bubbleSize->m_numRef->m_f);
+		}
 		if (ser->m_dPt.size() > 0)
 		{
 			convert(NULL, ser->m_dPt);

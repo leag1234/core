@@ -675,20 +675,42 @@ void object_odf_context::oox_convert(oox::oox_chart_context & chart_context, off
 		if (series_[i].cell_range_address_.empty() ) 
 			series_[i].cell_range_address_ = plot_area_.cell_range_address_; //SplitByColumn	(ind_ser,range);
 																	//SplitByRow	(ind_ser,range);
-		if (series_[i].cell_range_address_.empty())
-			series_[i].cell_range_address_ = domain_cell_range_adress2_;
-		
 		//here the data needs to be divided into columns or rows - since the plot area has a common range
 		//the first row-column CAN be used for signatures
 		//each series takes each subsequent range
 		//this definition is rare = TODO
 		
 		std::vector<std::wstring>		domain_cash;
+		std::vector<std::wstring>		x_domain_cash;
 		std::vector<std::wstring>		cell_cash;
 		std::vector<std::wstring>		cat_cash;
 		std::vector<std::wstring>		label_cash;
 
-		calc_cache_series (domain_cell_range_adress_,			domain_cash, worksheet_root, allowance);
+		std::vector<std::wstring>	domain_addresses = series_[i].domain_cell_range_addresses_;
+		if (domain_addresses.empty() && false == series_.empty())
+		{// ODF lets later series inherit the first series' domain.
+			domain_addresses = series_.front().domain_cell_range_addresses_;
+		}
+
+		std::wstring					domain_address;
+		std::wstring					x_domain_address;
+		if (last_set_class == chart_class::bubble)
+		{// ODF bubble domains are X values, then bubble sizes.
+			if (domain_addresses.size() > 1)
+			{
+				x_domain_address = domain_addresses[0];
+				domain_address = domain_addresses[1];
+			}
+			else if (false == series_[i].cell_range_address_.empty())
+				domain_address = series_[i].cell_range_address_;
+		}
+		else if (false == domain_addresses.empty())
+		{
+			domain_address = domain_addresses.front();
+		}
+
+		calc_cache_series (domain_address, domain_cash, worksheet_root, allowance);
+		calc_cache_series (x_domain_address, x_domain_cash, worksheet_root, allowance);
 		calc_cache_series (series_[i].cell_range_address_,		cell_cash, worksheet_root, allowance);
 		calc_cache_series (series_[i].label_cell_address_,		label_cash, worksheet_root, allowance);
 		
@@ -734,13 +756,17 @@ void object_odf_context::oox_convert(oox::oox_chart_context & chart_context, off
 			current->set_label_series(series_[i].label_cell_address_, label_cash);//_oox_strRef  
 		}
 		
-		if (domain_cell_range_adress_.empty() == false || 
+		if (domain_address.empty() == false ||
 			last_set_class == chart_class::scatter) 
 		{
 			if (last_set_class == chart_class::bubble)
-			{	//bubble(x)
+			{	//x
 				if (!bPivotChart_)
-					current->set_formula_series(4, domain_cell_range_adress_, formatCode, bLinkData.get_value_or(strAxisType ? false : true));
+					current->set_formula_series(2, x_domain_address, formatCode, bLinkData.get_value_or(strAxisType ? false : true));
+				current->set_values_series (2, x_domain_cash);
+				//bubble size
+				if (!bPivotChart_)
+					current->set_formula_series(4, domain_address, formatCode, bLinkData.get_value_or(strAxisType ? false : true));
 				current->set_values_series (4, domain_cash);
 				//y	
 				if (!bPivotChart_)
@@ -752,7 +778,7 @@ void object_odf_context::oox_convert(oox::oox_chart_context & chart_context, off
 				if (false == domain_cash.empty() || false == cash_values.empty())
 				{
 					if (!bPivotChart_)
-						current->set_formula_series(2, domain_cell_range_adress_, formatCode, bLinkData.get_value_or(strAxisType ? false : true));
+						current->set_formula_series(2, domain_address, formatCode, bLinkData.get_value_or(strAxisType ? false : true));
 					current->set_values_series (2, domain_cash);		
 				}
 				//y
@@ -1263,10 +1289,8 @@ void process_build_object::visit(chart_series& val)
 
 void process_build_object::visit(chart_domain& val)
 {
-	if (object_odf_context_.domain_cell_range_adress_.empty())	
-		object_odf_context_.domain_cell_range_adress_	= val.table_cell_range_address_.get_value_or(L"");
-	else
-		object_odf_context_.domain_cell_range_adress2_ = val.table_cell_range_address_.get_value_or(L"");
+	if (!object_odf_context_.series_.empty())
+		object_odf_context_.series_.back().domain_cell_range_addresses_.push_back(val.table_cell_range_address_.get_value_or(L""));
 }
 void process_build_object::visit(chart_grid& val)
 {

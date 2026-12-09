@@ -145,8 +145,6 @@ public:
     std::vector<chart::series>	series_;
 	std::vector<std::wstring>	categories_;
 
-	std::wstring domain_cell_range_adress_;
-	std::wstring domain_cell_range_adress2_;
 
 	chart::title				title_;
 

@@ -24,6 +24,7 @@
  */
 
 #include "xlsx_complex_number_format.h"
+#include <cwchar>
 #include "../../../OOXML/Base/Unit.h"
 
 namespace cpdoccore {
@@ -44,6 +45,22 @@ public:
         }
 
         return positive + L";" + negative + (!zero.empty() ? (L";" + zero) : std::wstring(L""));        
+    }
+
+    static bool covers_all_numbers(const std::wstring & c)
+    {
+        // c is lower case without spaces, e.g. value()<=1.7976931348623157e+308
+        const std::wstring prefixes[] = { L"value()<=", L"value()<", L"value()>=", L"value()>" };
+        for (size_t i = 0; i < 4; i++)
+        {
+            const std::wstring & p = prefixes[i];
+            if (c.size() <= p.size() || c.compare(0, p.size(), p) != 0) continue;
+            wchar_t * end = NULL;
+            const double v = wcstod(c.c_str() + p.size(), &end);
+            if (end == NULL || *end != 0) return false;
+            return (i < 2) ? (v >= 1e300) : (v <= -1e300);
+        }
+        return false;
     }
 
     void add_format(std::wstring const & condition, std::wstring const & format)
@@ -77,6 +94,13 @@ public:
         }
         else if (L"value()=0" == c)
         {
+            zero_ = format;
+        }
+        else if (covers_all_numbers(c))
+        {// LibreOffice saves a user format such as DD.MM.YY as a text style mapped with
+         // value()<=1.7976931348623157E+308 (every number) to the real style: it is the number format.
+            positive_ = format;
+            negative_ = format;
             zero_ = format;
         }
         else 

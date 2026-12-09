@@ -982,7 +982,7 @@ void odf_number_styles_context::detect_format(number_format_state & state)
 	if (state.format_code.size() > 0) //any
 	{
 		boost::wregex re1(L"([mM]{2,}|[hH]{1,}|[sS]{2,})");
-		boost::wregex re2(L"([M]{2,}|[m]{1,}|[dD]{1,}|[yY]{2,})");
+		boost::wregex re2(L"([Mm]{2,}|[dD]{1,}|[yY]{2,})", boost::regex::icase);
 
 		tmp = strFormatCode;
 		
