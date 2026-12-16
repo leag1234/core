@@ -736,7 +736,7 @@ namespace NSDoctRenderer
 			std::wstring sTaskError;
 			if (!NSX2tParams::MakeConvertTask(sFile, sFolder, m_strAllFonts, RemoveUnsafeX2tParams(sParams), UTF8_TO_U(sOptions), sXmlConvert, sTaskError))
 			{
-				CV8RealTimeWorker::LoggingError(L"error (convert)", L"convert parameters rejected: " + sTaskError);
+				CV8RealTimeWorker::_LOGGING_ERROR_(L"error (convert)", L"convert parameters rejected: " + sTaskError);
 				return 1;
 			}
 
@@ -1085,7 +1085,7 @@ namespace NSDoctRenderer
 			if (!NSX2tParams::MakeSaveTask(oSave, sXmlConvert, sTaskError))
 			{
 				NSDirectory::DeleteDirectory(sDstTmpDir);
-				CV8RealTimeWorker::LoggingError(L"error (save)", L"convert parameters rejected: " + sTaskError);
+				CV8RealTimeWorker::_LOGGING_ERROR_(L"error (save)", L"convert parameters rejected: " + sTaskError);
 				return 1;
 			}
 
