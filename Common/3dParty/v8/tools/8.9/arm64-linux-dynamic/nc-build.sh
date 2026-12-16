@@ -100,7 +100,7 @@ if [ ! -d "v8" ]; then
     retry 3 git clone https://chromium.googlesource.com/v8/v8.git v8 \
       || abort_op "git clone v8 failed"
     cd v8
-    git checkout 8.9.45 || abort_op "Failed to checkout V8 8.9.45"
+    { git fetch origin 5bea3c59995007cc1a85ac87b68204d72df8e84c && git checkout --detach 5bea3c59995007cc1a85ac87b68204d72df8e84c; } || abort_op "Failed to checkout V8 8.9.45 (5bea3c599950)"
     cd ..
 else
     log "V8 directory exists, resetting to clean state..."
@@ -108,7 +108,7 @@ else
     git reset --hard
     git clean -fdx
     git fetch origin
-    git checkout 8.9.45 || abort_op "Failed to checkout V8 8.9.45"
+    { git fetch origin 5bea3c59995007cc1a85ac87b68204d72df8e84c && git checkout --detach 5bea3c59995007cc1a85ac87b68204d72df8e84c; } || abort_op "Failed to checkout V8 8.9.45 (5bea3c599950)"
     cd ..
 fi
 

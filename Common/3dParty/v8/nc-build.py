@@ -751,7 +751,10 @@ def fetch_and_patch():
     # Fetch v8
     print( "Fetching v8" )
     nc.run_command( [ "git", "clone", "https://chromium.googlesource.com/v8/v8.git", v8_src_path ], "Clone v8" )
-    nc.run_command( [ "git", "checkout", "8.9.45" ], "Git checkout 8.9.45", v8_src_path )
+    # The 8.9.45 tag is no longer published by chromium.googlesource.com (only 8.9.255.x remain),
+    # but its commit still is: fetch and check out the commit of "Version 8.9.45" by its hash.
+    nc.run_command( [ "git", "fetch", "origin", "5bea3c59995007cc1a85ac87b68204d72df8e84c" ], "Fetch V8 8.9.45 commit", v8_src_path )
+    nc.run_command( [ "git", "checkout", "--detach", "5bea3c59995007cc1a85ac87b68204d72df8e84c" ], "Git checkout V8 8.9.45", v8_src_path )
 
     nc.create_work_dir_ok_marker()
 
