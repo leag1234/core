@@ -2902,7 +2902,7 @@ namespace PdfWriter
 
 		status = ProcessCharString(charString, inCharStringToIntepret.mEndPosition - inCharStringToIntepret.mStartPosition);
 
-		delete charString;
+		delete[] charString;
 
 		return status;
 	}
@@ -3285,22 +3285,22 @@ namespace PdfWriter
 			bool status = mImplementationHelper->ReadCharString(aCharString->mStartPosition, aCharString->mEndPosition, &charString);
 			if (!status)
 			{
-				delete charString;
-				return nullptr;
+				delete[] charString;
+				return NULL;
 			}
 
 			++mSubrsNesting;
 
 			if (mSubrsNesting > MAX_SUBR_NESTING_STACK_SIZE)
 			{
-				delete charString;
-				return nullptr;
+				delete[] charString;
+				return NULL;
 			}
 
 			status = ProcessCharString(charString, aCharString->mEndPosition - aCharString->mStartPosition);
 			--mSubrsNesting;
 
-			delete charString;
+			delete[] charString;
 			if (!status)
 				return nullptr;
 			return inProgramCounter;
@@ -3452,22 +3452,22 @@ namespace PdfWriter
 			bool status = mImplementationHelper->ReadCharString(aCharString->mStartPosition, aCharString->mEndPosition, &charString);
 			if (!status)
 			{
-				delete charString;
-				return nullptr;
+				delete[] charString;
+				return NULL;
 			}
 
 			++mSubrsNesting;
 
 			if (mSubrsNesting > MAX_SUBR_NESTING_STACK_SIZE)
 			{
-				delete charString;
-				return nullptr;
+				delete[] charString;
+				return NULL;
 			}
 
 			status = ProcessCharString(charString, aCharString->mEndPosition - aCharString->mStartPosition);
 			--mSubrsNesting;
 
-			delete charString;
+			delete[] charString;
 			if (!status)
 				return nullptr;
 			return inProgramCounter;
