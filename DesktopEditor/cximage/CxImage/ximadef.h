@@ -1,4 +1,9 @@
-﻿#if !defined(__ximadefs_h)
+﻿/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+#if !defined(__ximadefs_h)
 #define __ximadefs_h
 
 #include "ximacfg.h"
@@ -23,11 +28,8 @@
 #endif
 
 
-#if CXIMAGE_SUPPORT_JP2 || CXIMAGE_SUPPORT_JPC || CXIMAGE_SUPPORT_PGX || CXIMAGE_SUPPORT_PNM || CXIMAGE_SUPPORT_RAS
- #define CXIMAGE_SUPPORT_JASPER 1
-#else
- #define CXIMAGE_SUPPORT_JASPER 0
-#endif
+// JasPer was removed; CXIMAGE_SUPPORT_JP2 only enables raster/Jp2 in CBgraFrame
+#define CXIMAGE_SUPPORT_JASPER 0
 
 #if CXIMAGE_SUPPORT_DSP
 #undef CXIMAGE_SUPPORT_TRANSFORMATION

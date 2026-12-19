@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #pragma once
 
@@ -46,6 +61,9 @@ public:
     
 	virtual void add_attributes( const xml::attributes_wc_ptr & Attributes );
     std::wstring get_style_name() const;
+
+	// [h]:mm, more than one day
+	virtual bool is_elapsed() const { return false; }
 
 private:
     virtual void add_child_element	(xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name);
@@ -137,6 +155,8 @@ public:
     CPDOCCORE_OFFICE_DOCUMENT_IMPL_NAME_FUNCS_;
 
     virtual void add_attributes( const xml::attributes_wc_ptr & Attributes );
+	_CP_OPT(odf_types::Bool) number_truncate_on_overflow_;
+	virtual bool is_elapsed() const { return number_truncate_on_overflow_ && false == number_truncate_on_overflow_->get(); }
 	_CP_OPT(bool) number_automatic_order_;
 };
 
@@ -173,6 +193,8 @@ public:
     CPDOCCORE_OFFICE_DOCUMENT_IMPL_NAME_FUNCS_; 
 
     virtual void add_attributes( const xml::attributes_wc_ptr & Attributes );
+	_CP_OPT(odf_types::Bool) number_truncate_on_overflow_;
+	virtual bool is_elapsed() const { return number_truncate_on_overflow_ && false == number_truncate_on_overflow_->get(); }
 	_CP_OPT(bool) number_automatic_order_;
 };
 
@@ -286,6 +308,32 @@ private:
 };
 
 CP_REGISTER_OFFICE_ELEMENT2(number_embedded_text);
+
+//  number:fill-character
+class number_fill_character : public number_element
+{
+public:
+    static const wchar_t * ns;
+    static const wchar_t * name;
+
+	static const xml::NodeType xml_type = xml::typeElement;
+    static const ElementType type = typeNumberFillCharacter;
+
+	CPDOCCORE_DEFINE_VISITABLE();
+    CPDOCCORE_OFFICE_DOCUMENT_IMPL_NAME_FUNCS_;
+
+	virtual void oox_convert(oox::num_format_context & Context);
+
+private:
+    virtual void add_attributes		( const xml::attributes_wc_ptr & Attributes );
+    virtual void add_child_element	( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name);
+    virtual void add_text			(const std::wstring & Text);
+	virtual void add_space			(const std::wstring & Text);
+
+    std::wstring text_;
+};
+
+CP_REGISTER_OFFICE_ELEMENT2(number_fill_character);
 
 //  number:scientific-number
 class number_scientific_number : public number_element
@@ -463,6 +511,8 @@ CP_REGISTER_OFFICE_ELEMENT2(number_day);
 class number_month : public number_element
 {
 public:
+	bool is_textual() const { return number_textual_.get_value_or(false); }
+
     static const wchar_t * ns;
     static const wchar_t * name;
     

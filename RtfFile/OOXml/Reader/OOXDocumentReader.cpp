@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #pragma once
 
@@ -49,7 +64,7 @@ OOXDocumentReader::~OOXDocumentReader()
 }
 bool OOXDocumentReader::Parse(ReaderParameter oParam)
 {
-	if (m_ooxDocument == NULL) return false;
+	if (m_ooxDocument == nullptr) return false;
 
 	m_poReader = oParam.oReader;
 	m_poDocument = oParam.oRtf;
@@ -61,7 +76,7 @@ bool OOXDocumentReader::Parse(ReaderParameter oParam)
 		oBackgroundReader.Parse(oParam, m_poDocument->m_pBackground);
 	}
 
-	if (false == m_ooxDocument->m_arrSections.empty())
+	if (!m_ooxDocument->m_arrSections.empty())
 	{
 		for (size_t i = 0; i < m_ooxDocument->m_arrSections.size(); ++i)
 		{
@@ -74,7 +89,7 @@ bool OOXDocumentReader::Parse(ReaderParameter oParam)
 			section.end_para = m_ooxDocument->m_arrSections[i].end_elm;
 
 			OOXSectionPropertyReader oSectReader(dynamic_cast<OOX::Logic::CSectionProperty*>(m_ooxDocument->m_arrSections[i].sect));
-			if (true == oSectReader.Parse(oParam, section.props->m_oProperty))
+			if (oSectReader.Parse(oParam, section.props->m_oProperty))
 			{
 				m_poDocument->AddItem(section);
 			}
@@ -87,7 +102,7 @@ bool OOXDocumentReader::Parse(ReaderParameter oParam)
 		//Count the number of sections and fill in their properties..
 		for (size_t i = 0; i < m_ooxDocument->m_arrItems.size(); ++i)
 		{
-			if (m_ooxDocument->m_arrItems[i] == NULL) continue;
+			if (m_ooxDocument->m_arrItems[i] == nullptr) continue;
 
 			if (m_ooxDocument->m_arrItems[i]->getType() == OOX::et_w_p)
 			{
@@ -108,7 +123,7 @@ bool OOXDocumentReader::Parse(ReaderParameter oParam)
 						section.props->m_oProperty.SetDefaultOOX();
 
 						OOXSectionPropertyReader oSectReader(para->m_oParagraphProperty->m_oSectPr.GetPointer());
-						if (true == oSectReader.Parse(oParam, section.props->m_oProperty))
+						if (oSectReader.Parse(oParam, section.props->m_oProperty))
 						{
 							m_poDocument->AddItem(section);
 						}
@@ -156,13 +171,13 @@ bool OOXSettingsReader::Parse(ReaderParameter oParam)
 {
 	//oParam.oRtf->m_oColorSchemeMapping.SetDefaultOOX();
 
-	if (m_ooxSettings == NULL) return false;
+	if (m_ooxSettings == nullptr) return false;
 
 	if (m_ooxSettings->m_oMathPr.IsInit())
 	{
 		oParam.oRtf->m_pMathProp = RtfMathPtr(new RtfMath());
 
-		OOXMathReader oMathReader(NULL);
+		OOXMathReader oMathReader(nullptr);
 		oMathReader.ParseElement(oParam, m_ooxSettings->m_oMathPr.GetPointer(), oParam.oRtf->m_pMathProp);
 	}
 

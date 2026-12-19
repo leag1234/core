@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #pragma once
 
@@ -61,10 +76,10 @@ public:
 
 	bool					table_use_first_row_styles_;		// default false;
     bool					table_use_last_row_styles_;		    // default false;
-	bool					table_use_banding_rows_styles_;		// defualt false;
+	bool					table_use_banding_rows_styles_;		// default false;
     bool                    table_use_last_column_styles_;      // default false;
-	bool					table_use_first_column_styles_;		// defualt false;
-	bool					table_use_banding_columns_styles_;	// defualt false;
+	bool					table_use_first_column_styles_;		// default false;
+	bool					table_use_banding_columns_styles_;	// default false;
 
     friend class table_table;    
 };
@@ -356,6 +371,8 @@ private:
 public:
 	bool empty();
 	bool empty_content_cells(bool bWithCellStyle = true);
+	bool trailing_cells_format(oox::xlsx_conversion_context & Context, size_t & xf);
+	bool cells_padded(oox::xlsx_conversion_context & Context);
 
 	bool bHeader = false;
 
@@ -408,6 +425,9 @@ public:
     int count_paragraph = 0;
     bool is_present_hyperlink_ = false;
 	bool last_cell_ = false;
+	// Set by table_table_row::xlsx_convert when the row takes the format of its trailing cells:
+	bool row_has_format_ = false;	// write an empty cell without a style with the default format
+	bool is_row_format_ = false;	// this cell is that trailing run: write nothing
 	bool empty(bool bWithStyle = true);
 
     table_table_cell_attlist		attlist_;
@@ -443,6 +463,7 @@ private:
 
 public:
 	bool last_cell_;
+	bool row_has_format_ = false;	// see table_table_cell::row_has_format_
 	bool empty();
 
     table_table_cell_attlist	attlist_;

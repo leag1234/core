@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "RtfLex.h"
@@ -29,7 +44,7 @@
 
 StringStream::StringStream()
 {
-	m_aBuffer = NULL;
+	m_aBuffer = nullptr;
 	Clear();
 }
 StringStream::~StringStream()
@@ -42,13 +57,14 @@ void StringStream::Clear()
 
 	m_nSizeAbs = 0;
 	m_nPosAbs = -1;
+	m_bLastGetcEof = false;
 }
 bool StringStream::SetSource( std::wstring sPath  )
 {
 	Clear();
 
 	NSFile::CFileBinary srcFile;
-	if (false == srcFile.OpenFile(sPath.c_str())) return false;
+	if (!srcFile.OpenFile(sPath.c_str())) return false;
 
 	__int64 totalFileSize = srcFile.GetFileSize();
 	if (totalFileSize < 5)
@@ -59,11 +75,9 @@ bool StringStream::SetSource( std::wstring sPath  )
 
 	m_nSizeAbs = (long)totalFileSize;
 	m_aBuffer = new unsigned char[m_nSizeAbs];
-	DWORD dwBytesRead = 0;
 
 	srcFile.ReadFile(m_aBuffer, (DWORD)m_nSizeAbs);
 
-	dwBytesRead = (DWORD)srcFile.GetPosition();
 	srcFile.CloseFile();
 	return true;
 }
@@ -83,17 +97,23 @@ int StringStream::getc()
 	{
 		m_nPosAbs++;
 		nResult = m_aBuffer[ m_nPosAbs ];
+		m_bLastGetcEof = false;
 	}
+	else
+		m_bLastGetcEof = true;
 	return nResult;
 }
 void StringStream::ungetc()
 {
-	//the project uses ungetcb only after getc
-	//so there are no problems with going to 0
-	//if( m_nPosAbs + 2 < m_nSizeAbs )
+	//the project uses ungetc only after getc, so there are no problems with going to 0.
+	//A getc that hit EOF did not advance the position, so its ungetc must not step back
+	//either -- otherwise the last byte of a truncated file is read a second time.
+	if (m_bLastGetcEof)
 	{
-		m_nPosAbs--;	//take any txt and rename it to rtf - looping
+		m_bLastGetcEof = false;
+		return;
 	}
+	m_nPosAbs--;
 }
 void StringStream::putString( std::string sText )
 {
@@ -125,14 +145,14 @@ LONG64 StringStream::getSize()
 
 RtfLex::RtfLex()
 {
-	m_oFileWriter = NULL;
+	m_oFileWriter = nullptr;
 	m_nReadBufSize = 1024 * 1024 * 5; // 5mb
-	m_caReadBuffer = new char[m_nReadBufSize];
+	m_caReadBuffer = new char[m_nReadBufSize + 1]; // +1: parseText terminates a full buffer
 }
 RtfLex::~RtfLex()
 {
 	if (m_caReadBuffer) delete []m_caReadBuffer;
-	m_caReadBuffer = NULL;
+	m_caReadBuffer = nullptr;
 	RELEASEOBJECT( m_oFileWriter );
 }
 double RtfLex::GetProgress()
@@ -141,13 +161,13 @@ double RtfLex::GetProgress()
 }
 bool RtfLex::SetSource( std::wstring sPath )
 {
-	if (false == m_oStream.SetSource(sPath)) return false;
+	if (!m_oStream.SetSource(sPath)) return false;
 
 	if (m_oStream.getSize() > m_nReadBufSize)
 	{
 		m_nReadBufSize = (int)m_oStream.getSize() ;
 		if (m_caReadBuffer) delete []m_caReadBuffer;
-		m_caReadBuffer = new char[m_nReadBufSize];
+		m_caReadBuffer = new char[m_nReadBufSize + 1]; // +1: parseText terminates a full buffer
 	}
 	return true;
 }
@@ -189,7 +209,7 @@ RtfToken RtfLex::NextToken()
 			break;
 		default:
 			m_oCurToken.Type = RtfToken::Text;
-			if( NULL == m_oFileWriter )
+			if( nullptr == m_oFileWriter )
 				parseText(c, m_oCurToken);
 			else
 				parseTextFile(c, m_oCurToken);
@@ -223,7 +243,13 @@ void RtfLex::parseKeyword(RtfToken& token)
 	{
 		c = m_oStream.getc();
 
-		if(c == '\\' || c == '{' || c == '}')
+		if (c == EOF)
+		{
+			// a lone backslash at the end of a truncated file: the input ends
+			// inside a control sequence, so there is nothing left to emit
+			token.Type = RtfToken::Eof;
+		}
+		else if(c == '\\' || c == '{' || c == '}')
 		{
 			token.Type = RtfToken::Text;
 			token.Key = (char)c;
@@ -301,7 +327,7 @@ void RtfLex::parseKeyword(RtfToken& token)
 		while (RtfUtility::IsDigit(c))
 		{
 			m_oStream.getc();
-			parametroStr += c;
+			parametroStr += (wchar_t)c;
 
 			c = m_oStream.getc();
 			m_oStream.ungetc();
@@ -318,6 +344,7 @@ void RtfLex::parseKeyword(RtfToken& token)
 			}
 			catch (...)
 			{
+				(void)0; // keep the default value
 			}
 		}
 
@@ -358,7 +385,7 @@ void RtfLex::parseText(int car, RtfToken& token)
 		m_caReadBuffer[nTempBufPos++] = (char)c;
 
 		c = m_oStream.getc();
-		//Se ignoran los retornos de carro, tabuladores y caracteres nulos
+		//Carriage returns, tabs and null characters are ignored
 		while (c == '\r' || c == '\n')
 			c = m_oStream.getc();
 	}
@@ -375,7 +402,7 @@ bool RtfLex::GetNextChar( int& nChar )
 {
 	int c = m_oStream.getc();
 	m_oStream.ungetc();
-	//Se ignoran los retornos de carro, tabuladores y caracteres nulos
+	//Carriage returns, tabs and null characters are ignored
 	while (c == '\r' || c == '\n')
 	{
 		m_oStream.getc();
@@ -391,36 +418,37 @@ bool RtfLex::GetNextChar( int& nChar )
 	else
 		return false;
 }
-void RtfLex::parseTextFile(int car, RtfToken& token)
+void RtfLex::parseTextFile(int car, RtfToken& /*token*/)
 {
-	if (NULL == m_oFileWriter) return;
+	if (nullptr == m_oFileWriter) return;
 
 	try
 	{
 		int nFirst = car;
 		int nSecond = 0;
-		if( true == GetNextChar( nSecond ) )
+		if( GetNextChar( nSecond ) )
 		{
 			BYTE byteByte = 10 * RtfUtility::ToByte( nFirst ) + RtfUtility::ToByte( nSecond  );
 			m_oFileWriter->Write( &byteByte, 1 );
 			while( true )
 			{
 				bool bContinue = false;
-				if (true == GetNextChar(nFirst))
+				if (GetNextChar(nFirst))
 				{
-					if (true == GetNextChar(nSecond))
+					if (GetNextChar(nSecond))
 					{
 						byteByte = 10 * Strings::ToDigit(nFirst) + Strings::ToDigit(nSecond);
 						m_oFileWriter->Write(&byteByte, 1);
 						bContinue = true;
 					}
 				}
-				if ( false == bContinue)
+				if ( !bContinue)
 					break;
 			}
 		}
 	}
 	catch(...)
 	{
+		(void)0; // keep the default value
 	}
 }

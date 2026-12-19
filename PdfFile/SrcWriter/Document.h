@@ -1,31 +1,48 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #ifndef _PDF_WRITER_SRC_DOCUMENT_H
 #define _PDF_WRITER_SRC_DOCUMENT_H
 
 #include <vector>
+#include <map>
+#include <tuple>
 #include <deque>
 #include <string>
 #include "Types.h"
@@ -157,7 +174,7 @@ namespace PdfWriter
 		CFontTrueType*    CreateTrueTypeFont(CFontCidTrueType* pCidFont);
 		CFont14*          GetDefaultCheckboxFont();
 
-		CImageTilePattern*CreateImageTilePattern(double dW, double dH, CImageDict* pImageDict, CMatrix* pMatrix = NULL, EImageTilePatternType eType = imagetilepatterntype_Default, double dXStepSpacing = 0, double dYStepSpacing = 0);
+		CImageTilePattern*CreateImageTilePattern(double dW, double dH, CImageDict* pImageDict, CMatrix* pMatrix = nullptr, EImageTilePatternType eType = imagetilepatterntype_Default, double dXStepSpacing = 0, double dYStepSpacing = 0);
 		CImageTilePattern*CreateHatchPattern(double dW, double dH, const BYTE& nR1, const BYTE& nG1, const BYTE& nB1, const BYTE& nAlpha1, const BYTE& nR2, const BYTE& nG2, const BYTE& nB2, const BYTE& nAlpha2, const std::wstring& wsHatch);
 		CShading*         CreateAxialShading(CPage* pPage, double dX0, double dY0, double dX1, double dY1, unsigned char* pColors, unsigned char* pAlphas, double* pPoints, int nCount, CExtGrState*& pExtGrState);
 		CShading*         CreateRadialShading(CPage* pPage, double dX0, double dY0, double dR0, double dX1, double dY1, double dR1, unsigned char* pColors, unsigned char* pAlphas, double* pPoints, int nCount, CExtGrState*& pExtGrState);
@@ -185,7 +202,7 @@ namespace PdfWriter
 		bool              EditPage(CXref* pXref, CPage* pPage, int nPageIndex);
 		void              FixEditPage(CPage* pPage, int nPageIndex = 0);
 		void              AddEditPage(CPage* pPage, int nPageIndex);
-		CPage*            AddPage(int nPageIndex, CPage* _pNewPage = NULL);
+		CPage*            AddPage(int nPageIndex, CPage* _pNewPage = nullptr);
 		bool              DeletePage(int nPageIndex);
 		bool              AddToFile(const std::wstring& wsPath, CXref* pXref, CDictObject* pTrailer, CXref* pInfoXref, CInfoDict* pInfo);
 		void              AddObject(CObjectBase* pObj);
@@ -269,8 +286,8 @@ namespace PdfWriter
 				nPrevAddr = 0;
 				nFileSizeBefore = 0;
 				bNeedStreamXRef = false;
-				pField = NULL;
-				pXref = NULL;
+				pField = nullptr;
+				pXref = nullptr;
 			}
 
 			TRect oRect;
@@ -320,6 +337,13 @@ namespace PdfWriter
 		CEncryptDict*                      m_pEncryptDict;
 		std::deque<TSignatureInfo*>        m_vSignatures;
 		std::vector<TImageInfo>            m_vImages;
+		// Tiling patterns already written, so that identical fills share one pattern object.
+		// Image patterns: image, tile type, tile size and spacing, the linear part of the matrix and its offset
+		// reduced to one tile (in 1/1000 units). Hatch patterns: hatch, colours, alphas and tile size.
+		typedef std::tuple<CImageDict*, int, double, double, double, double, bool, double, double, double, double, long long, long long> TImageTilePatternKey;
+		typedef std::tuple<std::wstring, unsigned int, unsigned int, double, double> THatchPatternKey;
+		std::map<TImageTilePatternKey, CImageTilePattern*> m_mImageTilePatterns;
+		std::map<THatchPatternKey, CImageTilePattern*>     m_mHatchPatterns;
 		unsigned int                       m_unFormFields;
 		unsigned int                       m_unCompressMode;
 		std::vector<CExtGrState*>          m_vExtGrStates;

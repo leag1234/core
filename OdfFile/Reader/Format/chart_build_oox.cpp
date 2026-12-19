@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "../../Reader/Converter/xlsx_textcontext.h"
 #include "../../Reader/Converter/xlsx_num_format_context.h"
@@ -72,14 +87,14 @@ typedef shared_ptr<const office_element>::Type office_element_ptr_const;
                 VAL[ii]->accept(*this); \
         }
 
-static double convert_symbol_size(double val, double metrix, bool add_padding)
+static double convert_symbol_size(double val, double metric, bool add_padding)
 {
 	//if (add_padding)
 	{
-		val = ((int)((val * metrix + 5) / metrix * 256)) / 256.;
+		val = ((int)((val * metric + 5) / metric * 256)) / 256.;
 	}
 
-	double pixels = (int)(((256. * val + ((int)(128. / metrix))) / 256.) * metrix); //in pixels
+	double pixels = (int)(((256. * val + ((int)(128. / metric))) / 256.) * metric); //in pixels
 
 	return pixels * 0.75; //* 9525. * 72.0 / (360000.0 * 2.54);
 }
@@ -488,26 +503,26 @@ static std::wstring chart_sheet_name(std::wstring sheet)
     return sheet;
 }
 
-void object_odf_context::calc_cache_series(std::wstring adress, std::vector<std::wstring> & cash)
+void object_odf_context::calc_cache_series(std::wstring address, std::vector<std::wstring> & cash)
 {
-	calc_cache_series(adress, cash, nullptr);
+	calc_cache_series(address, cash, nullptr);
 }
 
-void object_odf_context::calc_cache_series(std::wstring adress, std::vector<std::wstring> & cash, office_element* worksheet_root)
+void object_odf_context::calc_cache_series(std::wstring address, std::vector<std::wstring> & cash, office_element* worksheet_root)
 {
     chart_cache::budget allowance;
-    calc_cache_series(adress, cash, worksheet_root, allowance);
+    calc_cache_series(address, cash, worksheet_root, allowance);
 }
 
-void object_odf_context::calc_cache_series(std::wstring adress, std::vector<std::wstring>& cash,
+void object_odf_context::calc_cache_series(std::wstring address, std::vector<std::wstring>& cash,
                                           office_element* worksheet_root, chart_cache::budget& allowance)
 {
     cash.clear();
-	if (adress.empty()) return;
+	if (address.empty()) return;
 
 	if (bPivotChart_)
 	{
-		std::map<std::wstring, _cell>::iterator pFind = cash_pivot.find(adress);
+		std::map<std::wstring, _cell>::iterator pFind = cash_pivot.find(address);
 		if (pFind != cash_pivot.end())
 		{
 			int col = pFind->second.col;
@@ -549,7 +564,7 @@ void object_odf_context::calc_cache_series(std::wstring adress, std::vector<std:
 		std::wstring ref_1, ref_2, table;
 		size_t col_1 = 0, row_1 = 0, col_2 = 0, row_2 = 0;
 	   
-		if (!converter.find_first_last_ref(adress, table, ref_1, ref_2))return;
+		if (!converter.find_first_last_ref(address, table, ref_1, ref_2))return;
 		//if ((res = table.find(L"local-table"))<0)return;
 
 		bool res1 = oox::getCellAddressInv(ref_1, col_1, row_1);
@@ -562,7 +577,7 @@ void object_odf_context::calc_cache_series(std::wstring adress, std::vector<std:
 
         // LibreOffice records each compact cache column's original worksheet range
         // in draw:g/svg:desc. Keep that identity separate from physical cache cells.
-        auto mapped = cash_pivot.find(adress);
+        auto mapped = cash_pivot.find(address);
         if (mapped != cash_pivot.end())
         {
             cash.resize(count);
@@ -661,11 +676,6 @@ void object_odf_context::oox_convert(oox::oox_chart_context & chart_context, off
 		current->set_stock_gain_marke(stock_gain_marker_);
 		current->set_stock_loss_marker(stock_loss_marker_);
 		current->set_stock_range_line(stock_range_line_);
-
-		if (1 == series_.size())
-		{
-			current->varyColors_ = false;
-		}
 
 		current->set_properties(plot_area_.properties_);
 		current->set_graphic_properties(graphic_properties_);
@@ -1060,7 +1070,7 @@ bool process_build_object::visit_rows(unsigned int repeated)
 //////////////////////////////////////////////////
 void process_build_object::on_not_impl(std::string const & message)
 {
-    _CP_LOG << L"[process_object visitor] : not impliment for \"" << utf8_to_utf16(message) << L"\"" << std::endl;
+    _CP_LOG << L"[process_object visitor] : not implement for \"" << utf8_to_utf16(message) << L"\"" << std::endl;
 }
 
 //-----------------------------------------------------------------------------------
@@ -1163,9 +1173,13 @@ void process_build_object::visit(chart_title& val)
 void process_build_object::visit(chart_subtitle & val)
 {
 	title t;
-	std::wstringstream v;
-	val.text_p_->text_to_stream(v, false);
-	t.content_ = v.str();
+
+	if (val.text_p_)
+	{
+		std::wstringstream v;
+		val.text_p_->text_to_stream(v, false);
+		t.content_ = v.str();
+	}
 
 	ApplyTextProperties(val.attlist_.common_attlist_.chart_style_name_.get_value_or(L""), t.text_properties_);
 	ApplyGraphicProperties(val.attlist_.common_attlist_.chart_style_name_.get_value_or(L""), t.graphic_properties_, t.fill_);
@@ -1173,6 +1187,9 @@ void process_build_object::visit(chart_subtitle & val)
 	if (val.attlist_.common_draw_position_attlist_.svg_x_)
     {
         t.pos_x = val.attlist_.common_draw_position_attlist_.svg_x_->get_value_unit(length::pt);
+	}
+	if (val.attlist_.common_draw_position_attlist_.svg_y_)
+	{
 		t.pos_y = val.attlist_.common_draw_position_attlist_.svg_y_->get_value_unit(length::pt);
 	}
 	t.bEnabled = true;

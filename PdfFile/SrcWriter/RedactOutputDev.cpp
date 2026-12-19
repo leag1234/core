@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "RedactOutputDev.h"
@@ -107,9 +122,12 @@ bool CheckFullRedact(const std::vector<double>& arrQuadPoints, const std::vector
 }
 BYTE* DecodeImageToRGBA(Stream* pStream, int nWidth, int nHeight, GfxImageColorMap* pColorMap, GfxState* pGState)
 {
-	BYTE* pBufferPtr = new(std::nothrow) BYTE[4 * nWidth * nHeight];
+	if (nWidth <= 0 || nHeight <= 0 || !pColorMap || !pGState)
+		return NULL;
+	const size_t nBufSize = 4 * static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight);
+	BYTE* pBufferPtr = new(std::nothrow) BYTE[nBufSize];
 	if (!pBufferPtr)
-		return nullptr;
+		return NULL;
 
 	int nComponentsCount = pColorMap->getNumPixelComps();
 	ImageStream* pImageStream = new ImageStream(pStream, nWidth, nComponentsCount, pColorMap->getBits());
@@ -127,10 +145,11 @@ BYTE* DecodeImageToRGBA(Stream* pStream, int nWidth, int nHeight, GfxImageColorM
 	for (int nY = 0; nY < nHeight; ++nY)
 	{
 		BYTE* pLine = pImageStream->getLine();
-		BYTE* pLineDst = pBufferPtr + 4 * nWidth * nY;
+		BYTE* pLineDst = pBufferPtr + 4 * static_cast<size_t>(nWidth) * static_cast<size_t>(nY);
 
-		if (!pLine) {
-			memset(pLineDst, 0, 4 * nWidth);
+		if (!pLine)
+		{
+			memset(pLineDst, 0, 4 * static_cast<size_t>(nWidth));
 			continue;
 		}
 
@@ -168,6 +187,9 @@ BYTE* DecodeImageToRGBA(Stream* pStream, int nWidth, int nHeight, GfxImageColorM
 			pLine += nComps;
 			pLineDst += 4;
 		}
+
+		if (nCheckWidth < nWidth)
+			memset(pLineDst, 0, 4 * (nWidth - nCheckWidth));
 	}
 
 	pImageStream->close();
@@ -176,9 +198,12 @@ BYTE* DecodeImageToRGBA(Stream* pStream, int nWidth, int nHeight, GfxImageColorM
 }
 BYTE* DecodeImageToGray(Stream* pStream, int nWidth, int nHeight, GfxImageColorMap* pColorMap, GfxState* pGState)
 {
-	BYTE* pBufferPtr = new(std::nothrow) BYTE[nWidth * nHeight];
+	if (nWidth <= 0 || nHeight <= 0 || !pColorMap || !pGState)
+		return NULL;
+	const size_t nBufSize = static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight);
+	BYTE* pBufferPtr = new(std::nothrow) BYTE[nBufSize];
 	if (!pBufferPtr)
-		return nullptr;
+		return NULL;
 
 	int nComponentsCount = pColorMap->getNumPixelComps();
 	ImageStream* pImageStream = new ImageStream(pStream, nWidth, nComponentsCount, pColorMap->getBits());
@@ -196,9 +221,10 @@ BYTE* DecodeImageToGray(Stream* pStream, int nWidth, int nHeight, GfxImageColorM
 	for (int nY = 0; nY < nHeight; ++nY)
 	{
 		BYTE* pLine = pImageStream->getLine();
-		BYTE* pLineDst = pBufferPtr + nWidth * nY;
+		BYTE* pLineDst = pBufferPtr + static_cast<size_t>(nWidth) * static_cast<size_t>(nY);
 
-		if (!pLine) {
+		if (!pLine)
+		{
 			memset(pLineDst, 0, nWidth);
 			continue;
 		}
@@ -223,6 +249,9 @@ BYTE* DecodeImageToGray(Stream* pStream, int nWidth, int nHeight, GfxImageColorM
 
 			pLine += nComps;
 		}
+
+		if (nCheckWidth < nWidth)
+			memset(pLineDst + nCheckWidth, 0, nWidth - nCheckWidth);
 	}
 
 	pImageStream->close();
@@ -231,29 +260,39 @@ BYTE* DecodeImageToGray(Stream* pStream, int nWidth, int nHeight, GfxImageColorM
 }
 BYTE* DecodeImageMaskToBits(Stream* pStream, int nWidth, int nHeight, GBool bInvert)
 {
-	BYTE* pBits = new BYTE[nWidth * nHeight];
+	if (nWidth <= 0 || nHeight <= 0)
+		return NULL;
+	const size_t nBufSize = static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight);
+	BYTE* pBits = new(std::nothrow) BYTE[nBufSize];
 	if (!pBits)
-		return nullptr;
+		return NULL;
 
 	ImageStream* pImageStream = new ImageStream(pStream, nWidth, 1, 1);
 	pImageStream->reset();
 
+	int nCheckWidth = std::min(nWidth, pImageStream->getVals());
+
 	for (int y = 0; y < nHeight; ++y)
 	{
 		BYTE* pLine = pImageStream->getLine();
+		BYTE* pDst  = pBits + static_cast<size_t>(y) * static_cast<size_t>(nWidth);
+
 		if (!pLine)
 		{
-			memset(pBits + y * nWidth, bInvert ? 1 : 0, nWidth);
+			memset(pDst, bInvert ? 1 : 0, nWidth);
 			continue;
 		}
 
-		for (int x = 0; x < nWidth; ++x)
+		for (int x = 0; x < nCheckWidth; ++x)
 		{
 			BYTE pixel = pLine[x];
 			if (bInvert)
 				pixel = pixel ? 0 : 1;
-			pBits[y * nWidth + x] = pixel;
+			pDst[x] = pixel;
 		}
+
+		if (nCheckWidth < nWidth)
+			memset(pDst + nCheckWidth, bInvert ? 1 : 0, nWidth - nCheckWidth);
 	}
 
 	pImageStream->close();
@@ -270,7 +309,7 @@ void SaveRGBAToStream(CDocument* pDocument, CDictObject* pDictObj, BYTE* pRGBA, 
 	oFrame.put_IsRGBA(true);
 
 	oFrame.SetJpegQuality(85.0);
-	BYTE* pBuffer = NULL;
+	BYTE* pBuffer = nullptr;
 	int nBufferSize = 0;
 	if (!oFrame.Encode(pBuffer, nBufferSize, _CXIMAGE_FORMAT_JPG))
 		return;
@@ -334,7 +373,7 @@ void SaveGrayToSMask(CDocument* pDocument, CDictObject* pDictObj, BYTE* pMaskGra
 	pSMask->Remove("DecodeParms");
 	pDictObj->Remove("Decode");
 
-	int nBufferSize = nWidth * nHeight;
+	unsigned int nBufferSize = nWidth * nHeight;
 	CStream* pStreamForm = pSMask->GetStream();
 	if (!pStreamForm)
 	{
@@ -513,21 +552,22 @@ void ApplyRedactToGray(const std::vector<double>& arrQuadPoints, BYTE* pImage, i
 //----- constructor/destructor
 RedactOutputDev::RedactOutputDev(CPdfWriter* pRenderer, CObjectsManager* pObjMng, int nStartRefID)
 {
-	m_pXref = NULL;
+	m_pXref = nullptr;
+	m_pResources = nullptr;
 
 	m_pRenderer = pRenderer;
 	m_mObjManager = pObjMng;
 	m_nStartRefID = nStartRefID;
 	m_pDoc = m_pRenderer->GetDocument();
-	m_pPage = NULL;
+	m_pPage = nullptr;
 
 	m_bUpdateAll = false;
 }
 RedactOutputDev::~RedactOutputDev()
 {
-	m_pRenderer = NULL;
-	m_pDoc = NULL;
-	m_pPage = NULL;
+	m_pRenderer = nullptr;
+	m_pDoc = nullptr;
+	m_pPage = nullptr;
 }
 void RedactOutputDev::SetRedact(const std::vector<double>& arrQuadPoints)
 {
@@ -558,12 +598,38 @@ void RedactOutputDev::startPage(int nPageIndex, GfxState *pGState)
 	m_pPage = m_pDoc->GetEditPage(nPageIndex);
 	m_pRenderer->EditPage(m_pPage);
 	m_pDoc->SetCurPage(m_pPage);
+
+	auto removeContentObj = [&](PdfWriter::CObjectBase* pObj)
+	{
+		if (pObj->GetType() == PdfWriter::object_type_DICT)
+		{
+			PdfWriter::CObjectBase* pLength = ((PdfWriter::CDictObject*)pObj)->Get("Length");
+			if (pLength)
+			{
+				int nLengthID = m_mObjManager->FindObj(pLength);
+				m_mObjManager->RemoveObj(nLengthID);
+			}
+		}
+		int nObjID = m_mObjManager->FindObj(pObj);
+		m_mObjManager->RemoveObj(nObjID);
+	};
+
+	PdfWriter::CObjectBase* pObjContents = m_pPage->Get("Contents");
+	if (pObjContents && pObjContents->GetType() == PdfWriter::object_type_ARRAY)
+	{
+		PdfWriter::CArrayObject* pContents = (PdfWriter::CArrayObject*)pObjContents;
+		for (int i = 0; i < pContents->GetCount(); ++i)
+			removeContentObj(pContents->Get(i));
+	}
+	else if (pObjContents)
+		removeContentObj(pObjContents);
+
 	m_pDoc->ClearPageFull();
 }
 void RedactOutputDev::endPage()
 {
 	m_pRenderer->m_oCommandManager.Flush();
-	m_pPage = NULL;
+	m_pPage = nullptr;
 }
 //----- save/restore graphics state
 void RedactOutputDev::saveState(GfxState *pGState)
@@ -613,7 +679,7 @@ void RedactOutputDev::updateAll(GfxState *pGState)
 }
 void RedactOutputDev::updateLineDash(GfxState *pGState)
 {
-	double* pDash  = NULL;
+	double* pDash  = nullptr;
 	int     nSize  = 0;
 	double  dStart = 0;
 	pGState->getLineDash(&pDash, &nSize, &dStart);
@@ -1102,14 +1168,14 @@ void RedactOutputDev::drawImageMask(GfxState *pGState, Gfx *gfx, Object *pRef, S
 	DoTransform(pGState->getCTM(), &dShiftX, &dShiftY, true);
 
 	PdfWriter::CDocument* pDocument = m_pRenderer->GetDocument();
-	PdfWriter::CObjectBase* pObj = NULL;
+	PdfWriter::CObjectBase* pObj = nullptr;
 	std::vector<CPoint> imagePolygon = GetImagePolygon(m_arrMatrix);
 	if (CheckFullRedact(m_arrQuadPoints, imagePolygon))
 		return;
 
 	bool bHasRedact = CheckPartialRedact(m_arrQuadPoints, imagePolygon);
 	if (!pRef || bInlineImage || bHasRedact)
-		pObj = CreateImage(gfx, nWidth, nHeight, STREAM_FILTER_FLATE_DECODE, 1, NULL);
+		pObj = CreateImage(gfx, nWidth, nHeight, STREAM_FILTER_FLATE_DECODE, 1, nullptr);
 	else
 		pObj = m_mObjManager->GetObj(pRef->getRefNum() + m_nStartRefID);
 
@@ -1143,7 +1209,7 @@ void RedactOutputDev::drawImage(GfxState *pGState, Gfx *gfx, Object *pRef, Strea
 	DoTransform(pGState->getCTM(), &dShiftX, &dShiftY, true);
 
 	PdfWriter::CDocument* pDocument = m_pRenderer->GetDocument();
-	PdfWriter::CObjectBase* pObj = NULL;
+	PdfWriter::CObjectBase* pObj = nullptr;
 	std::vector<CPoint> imagePolygon = GetImagePolygon(m_arrMatrix);
 	if (CheckFullRedact(m_arrQuadPoints, imagePolygon))
 		return;
@@ -1189,7 +1255,7 @@ void RedactOutputDev::drawSoftMaskedImage(GfxState *pGState, Gfx *gfx, Object *p
 	DoTransform(pGState->getCTM(), &dShiftX, &dShiftY, true);
 
 	PdfWriter::CDocument* pDocument = m_pRenderer->GetDocument();
-	PdfWriter::CObjectBase* pObj = NULL;
+	PdfWriter::CObjectBase* pObj = nullptr;
 	std::vector<CPoint> imagePolygon = GetImagePolygon(m_arrMatrix);
 	if (CheckFullRedact(m_arrQuadPoints, imagePolygon))
 		return;
@@ -1223,7 +1289,8 @@ void RedactOutputDev::drawSoftMaskedImage(GfxState *pGState, Gfx *gfx, Object *p
 		if (nWidth != nMaskWidth || nHeight != nMaskHeight)
 		{
 			// Simple scaling (nearest neighbor)
-			BYTE* pDstMask = new BYTE[nWidth * nHeight];
+			const size_t nBufSize = static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight);
+			BYTE* pDstMask = new(std::nothrow) BYTE[nBufSize];
 			if (!pDstMask)
 			{
 				delete[] pMaskBufferPtr;
@@ -1367,11 +1434,16 @@ void RedactOutputDev::drawForm(GfxState *pGState, Gfx *gfx, Ref id, const char* 
 	pObj = pOrigForm->Get("Matrix");
 	if (pObj)
 		pNewForm->Add("Matrix", pObj->Copy());
+
+	PdfWriter::CResourcesDict* pNewResources = NULL;
 	pObj = pOrigForm->Get("Resources");
 	if (pObj)
+	{
 		pNewForm->Add("Resources", pObj->Copy());
+		pNewResources = dynamic_cast<CResourcesDict*>(pNewForm->Get("Resources"));
+	}
 
-	PdfWriter::CResourcesDict* pResources = GetResources(gfx);
+	PdfWriter::CResourcesDict* pResources = GetResources(gfx, pNewForm);
 	if (pResources)
 		name = pResources->GetXObjectName(pNewForm);
 
@@ -1384,6 +1456,7 @@ void RedactOutputDev::drawForm(GfxState *pGState, Gfx *gfx, Ref id, const char* 
 	RedactOutputDev* pFormOutputDev = new RedactOutputDev(m_pRenderer, m_mObjManager, m_nStartRefID);
 	pFormOutputDev->NewPDF(m_pXref);
 	pFormOutputDev->m_pPage = pFakePage;
+	pFormOutputDev->m_pResources = pNewResources;
 	std::vector<double> arrFormQuadPoints;
 	double dInvMatrix[6] = { 1, 0, 0, 1, 0, 0 };
 	InvertMatrix(m_arrMatrix, dInvMatrix);
@@ -1401,7 +1474,7 @@ void RedactOutputDev::drawForm(GfxState *pGState, Gfx *gfx, Ref id, const char* 
 	oForm.streamGetDict()->lookup("Resources", &resourcesObj);
 
 	PDFRectangle pBBox = { 0, 0, dXmax - dXmin, dYmax - dYmin };
-	Gfx* _gfx = new Gfx(gfx->getDoc(), pFormOutputDev, resourcesObj.isDict() ? resourcesObj.getDict() : NULL, &pBBox, NULL);
+	Gfx* _gfx = new Gfx(gfx->getDoc(), pFormOutputDev, resourcesObj.isDict() ? resourcesObj.getDict() : nullptr, &pBBox, nullptr);
 	_gfx->takeContentStreamStack(gfx);
 	Object oFormRef;
 	oFormRef.initRef(id.num, id.gen);
@@ -1879,9 +1952,12 @@ CObjectBase* RedactOutputDev::CreateImage(Gfx *gfx, int nWidth, int nHeight, uns
 
 	return pObj;
 }
-CResourcesDict* RedactOutputDev::GetResources(Gfx *gfx)
+CResourcesDict* RedactOutputDev::GetResources(Gfx *gfx, CDictObject* pNewForm)
 {
-	PdfWriter::CResourcesDict* pResources = NULL;
+	if (m_pResources)
+		return m_pResources;
+
+	PdfWriter::CResourcesDict* pResources = nullptr;
 	Object* pContent = gfx->getTopContentStreamStack();
 	if (pContent && pContent->isRef())
 	{
@@ -1893,8 +1969,8 @@ CResourcesDict* RedactOutputDev::GetResources(Gfx *gfx)
 			pResources = dynamic_cast<PdfWriter::CResourcesDict*>(pResourcesForm);
 			if (!pResources)
 			{
-				pResources = new PdfWriter::CResourcesDict(NULL, true, false);
-				pDictForm->Add("Resources", pResources);
+				pResources = new PdfWriter::CResourcesDict(nullptr, true, false);
+				(pNewForm ? pNewForm : pDictForm)->Add("Resources", pResources);
 			}
 		}
 	}

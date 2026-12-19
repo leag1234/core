@@ -12,11 +12,16 @@
 // * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
 // * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
 // *
+// * You can contact Ascensio System SIA at 20A-6 Ernesta Birznieka-Upish
+// * street, Riga, Latvia, EU, LV-1050.
 // *
 // * The  interactive user interfaces in modified source and object code versions
 // * of the Program must display Appropriate Legal Notices, as required under
 // * Section 5 of the GNU AGPL version 3.
 // *
+// * Pursuant to Section 7(b) of the License you must retain the original Product
+// * logo when distributing the program. Pursuant to Section 7(e) we decline to
+// * grant you any rights under trademark law for use of our trademarks.
 // *
 // * All the Product's GUI elements, including illustrations and icon sets, as
 // * well as technical writing content are licensed under the terms of the
@@ -25,12 +30,16 @@
 // *
 // */
 //
-#pragma once
+
+// SPDX-FileCopyrightText: Euro-Office contributors
+// Modified by Euro-Office contributors, see MODIFICATIONS.txt
 
 #include "Common.h"
 
 #include <stdio.h>
+#if defined(_WIN32) || defined (_WIN64)
 #include <tchar.h>
+#endif
 
 #include "../../../../Common/OfficeFileFormatChecker.h"
 #include "../../../../OfficeUtils/src/OfficeUtils.h"
@@ -194,7 +203,12 @@ boost::optional<std::wstring> convert_odf_to_ooxml(const std::wstring& srcFileNa
 	}
 	_CP_LOG << L"[info] " << srcFileName << std::endl;
 
-	nResult = ConvertODF2OOXml(srcTempPath, dstTempPath, L"C:\\Windows\\Fonts", srcTempPath2, L"");
+	#if defined(_WIN32) || defined (_WIN64)
+	const std::wstring fontsPath = L"C:\\Windows\\Fonts";
+#else
+	const std::wstring fontsPath = L"";
+#endif
+	nResult = ConvertODF2OOXml(srcTempPath, dstTempPath, fontsPath, srcTempPath2, L"");
 
 	if (srcTempPath != srcFileName)
 		NSDirectory::DeleteDirectory(srcTempPath);
@@ -256,9 +270,12 @@ void ODT2DOCX_ConversionEnvironment::SetUp()
 
 void ODT2DOCX_ConversionEnvironment::TearDown()
 {
+	if (!mDocx)
+		return;
 	NSDirectory::DeleteDirectory(mDocx->m_sDocumentPath);
 
 	delete mDocx;
+	mDocx = nullptr;
 }
 
 DOCX2ODT_ConvertsionEnvironment::DOCX2ODT_ConvertsionEnvironment(const std::wstring& filename)

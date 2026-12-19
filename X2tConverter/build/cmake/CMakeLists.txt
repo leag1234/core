@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 cmake_minimum_required(VERSION 3.10)
 
 project(x2t)
@@ -9,6 +12,11 @@ include(${CORE_ROOT_DIR}/common.cmake)
 set(X2T_ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}/../..")
 
 add_subdirectory(library x2tlib)
+
+# Android uses the library through the libx2t JNI wrapper only
+if(ANDROID)
+    return()
+endif()
 
 add_executable(x2t
     ${X2T_ROOT_DIR}/src/main.cpp

@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "OOXtblPrReader.h"
@@ -35,13 +50,13 @@ OOXStyleReader::OOXStyleReader(OOX::CStyle    *ooxStyle)
 }
 bool OOXStyleReader::ParseStyle( ReaderParameter oParam, RtfStylePtr& oOutputStyle)
 {
-	if (m_ooxStyle == NULL) return false;
+	if (m_ooxStyle == nullptr) return false;
 
 	RtfStylePtr oNewStyle;
 
 	bool bDefault = m_ooxStyle->m_oDefault.IsInit() ? m_ooxStyle->m_oDefault->ToBool() : false;
 
-	if (m_ooxStyle->m_oType.IsInit() == false) return false;
+	if (!m_ooxStyle->m_oType.IsInit()) return false;
 
 	switch(m_ooxStyle->m_oType->GetValue())
 	{
@@ -51,7 +66,7 @@ bool OOXStyleReader::ParseStyle( ReaderParameter oParam, RtfStylePtr& oOutputSty
 	case SimpleTypes::styletypeTable     : oNewStyle = RtfStylePtr( new RtfTableStyle() );		break;
 	}
 
-	if (oNewStyle == NULL) return true;
+	if (oNewStyle == nullptr) return true;
 
 	RtfStyle::_StyleType eStyleType = oNewStyle->m_eType;
 
@@ -228,15 +243,15 @@ bool OOXStyleReader::ParseStyle( ReaderParameter oParam, RtfStylePtr& oOutputSty
 			}
 		}
 	}
-	if( true == oNewStyle->IsValid() )
+	if( oNewStyle->IsValid() )
 	{
-		if( true == bDefault )
+		if( bDefault )
 		{
-			if( RtfStyle::stCharacter == eStyleType && NULL == oParam.oReader->m_oDefCharStyle )
+			if( RtfStyle::stCharacter == eStyleType && nullptr == oParam.oReader->m_oDefCharStyle )
 				oParam.oReader->m_oDefCharStyle = boost::static_pointer_cast<RtfCharStyle, RtfStyle>( oNewStyle );
-			else if( RtfStyle::stParagraph == eStyleType && NULL == oParam.oReader->m_oDefParStyle )
+			else if( RtfStyle::stParagraph == eStyleType && nullptr == oParam.oReader->m_oDefParStyle )
 				oParam.oReader->m_oDefParStyle = boost::static_pointer_cast<RtfParagraphStyle, RtfStyle>( oNewStyle );
-			else if( RtfStyle::stTable == eStyleType && NULL == oParam.oReader->m_oDefTableStyle )
+			else if( RtfStyle::stTable == eStyleType && nullptr == oParam.oReader->m_oDefTableStyle )
 				oParam.oReader->m_oDefTableStyle = boost::static_pointer_cast<RtfTableStyle, RtfStyle>( oNewStyle );
 		}
 		oOutputStyle = oNewStyle;
@@ -246,9 +261,9 @@ bool OOXStyleReader::ParseStyle( ReaderParameter oParam, RtfStylePtr& oOutputSty
 }
 bool OOXStyleReader::ParseTableStyle(OOX::Logic::CTableStyleProperties * oox_tableStyle, ReaderParameter oParam, RtfStylePtr& oOutputStyle)
 {
-	if (oox_tableStyle == NULL) return false;
+	if (oox_tableStyle == nullptr) return false;
 
-	if (oOutputStyle == NULL)
+	if (oOutputStyle == nullptr)
 	{
 		oOutputStyle		= RtfStylePtr ( new RtfTableStyle() );
 		oOutputStyle->m_nID = oParam.oRtf->m_oStyleTable.GetCount() + 1;
@@ -311,30 +326,30 @@ bool OOXStyleReader::ParseTableStyle(OOX::Logic::CTableStyleProperties * oox_tab
 }
 bool OOXStyleReader::ParseRelations( ReaderParameter oParam )
 {
-	if (m_ooxStyle == NULL) return false;
-	if (m_ooxStyle->m_sStyleId.IsInit() == false) return false;
+	if (m_ooxStyle == nullptr) return false;
+	if (!m_ooxStyle->m_sStyleId.IsInit()) return false;
 
 	RtfStylePtr oCurStyle ;
 	std::wstring sStyleName = *m_ooxStyle->m_sStyleId;
 
-	if( true == oParam.oRtf->m_oStyleTable.GetStyle(sStyleName, oCurStyle) )
+	if( oParam.oRtf->m_oStyleTable.GetStyle(sStyleName, oCurStyle) )
 	{
 		if (m_ooxStyle->m_oBasedOn.IsInit())
 		{
 			RtfStylePtr oBaseStyle;
-			if( true == oParam.oRtf->m_oStyleTable.GetStyle(*m_ooxStyle->m_oBasedOn->m_sVal, oBaseStyle) )
+			if( oParam.oRtf->m_oStyleTable.GetStyle(*m_ooxStyle->m_oBasedOn->m_sVal, oBaseStyle) )
 				oCurStyle->m_nBasedOn = oBaseStyle->m_nID;
 		}
 		if (m_ooxStyle->m_oNext.IsInit())
 		{
 			RtfStylePtr oNextStyle;
-			if( true == oParam.oRtf->m_oStyleTable.GetStyle(*m_ooxStyle->m_oNext->m_sVal, oNextStyle) )
+			if( oParam.oRtf->m_oStyleTable.GetStyle(*m_ooxStyle->m_oNext->m_sVal, oNextStyle) )
 				oCurStyle->m_nNext = oNextStyle->m_nID;
 		}
 		if (m_ooxStyle->m_oLink.IsInit())
 		{
 			RtfStylePtr oLinkStyle;
-			if( true == oParam.oRtf->m_oStyleTable.GetStyle(*m_ooxStyle->m_oLink->m_sVal, oLinkStyle) )
+			if( oParam.oRtf->m_oStyleTable.GetStyle(*m_ooxStyle->m_oLink->m_sVal, oLinkStyle) )
 				oCurStyle->m_nLink = oLinkStyle->m_nID;
 		}
 	}

@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Windows language identifiers of number formats ([$-40C]) and their ODF number:language / number:country.
+#pragma once
+
+#include <string>
+
+namespace language_codes
+{
+struct language_code
+{
+	unsigned int id;
+	const wchar_t* language;
+	const wchar_t* country;
+};
+
+static const language_code table[] =
+{
+	{ 0x0002, L"en", L"EU" },
+	{ 0x0436, L"af", L"ZA" },
+	{ 0x041C, L"sq", L"AL" },
+	{ 0x0401, L"ar", L"SA" },
+	{ 0x1401, L"ar", L"DZ" },
+	{ 0x3C01, L"ar", L"BH" },
+	{ 0x0C01, L"ar", L"EG" },
+	{ 0x0801, L"ar", L"IQ" },
+	{ 0x2C01, L"ar", L"JO" },
+	{ 0x3401, L"ar", L"KW" },
+	{ 0x3001, L"ar", L"LB" },
+	{ 0x1001, L"ar", L"LY" },
+	{ 0x1801, L"ar", L"MA" },
+	{ 0x2001, L"ar", L"OM" },
+	{ 0x4001, L"ar", L"QA" },
+	{ 0x2801, L"ar", L"SY" },
+	{ 0x1C01, L"ar", L"TN" },
+	{ 0x3801, L"ar", L"AE" },
+	{ 0x2401, L"ar", L"YE" },
+	{ 0x042B, L"hy", L"AM" },
+	{ 0x044D, L"as", L"IN" },
+	{ 0x042C, L"az", L"AZ" },
+	{ 0x042D, L"eu", L"ES" },
+	{ 0x0423, L"be", L"BY" },
+	{ 0x0445, L"bn", L"IN" },
+	{ 0x0402, L"bg", L"BG" },
+	{ 0x0455, L"my", L"MM" },
+	{ 0x0403, L"ca", L"ES" },
+	{ 0x0804, L"zh", L"CN" },
+	{ 0x0404, L"zh", L"TW" },
+	{ 0x0C04, L"zh", L"HK" },
+	{ 0x1404, L"zh", L"MO" },
+	{ 0x1004, L"zh", L"SG" },
+	{ 0x041A, L"hr", L"HR" },
+	{ 0x0405, L"cs", L"CZ" },
+	{ 0x0406, L"da", L"DK" },
+	{ 0x0413, L"nl", L"NL" },
+	{ 0x0813, L"nl", L"BE" },
+	{ 0x0409, L"en", L"US" },
+	{ 0x0809, L"en", L"GB" },
+	{ 0x0C09, L"en", L"AU" },
+	{ 0x2809, L"en", L"BZ" },
+	{ 0x1009, L"en", L"CA" },
+	{ 0x1809, L"en", L"IE" },
+	{ 0x2009, L"en", L"JM" },
+	{ 0x1409, L"en", L"NZ" },
+	{ 0x3409, L"en", L"PH" },
+	{ 0x1C09, L"en", L"ZA" },
+	{ 0x2C09, L"en", L"TT" },
+	{ 0x3009, L"en", L"ZW" },
+	{ 0x4009, L"en", L"IN" },
+	{ 0x0425, L"et", L"EE" },
+	{ 0x0438, L"fo", L"FO" },
+	{ 0x0429, L"fa", L"IR" },
+	{ 0x040B, L"fi", L"FI" },
+	{ 0x040C, L"fr", L"FR" },
+	{ 0x080C, L"fr", L"BE" },
+	{ 0x2C0C, L"fr", L"CM" },
+	{ 0x0C0C, L"fr", L"CA" },
+	{ 0x300C, L"fr", L"CI" },
+	{ 0x140C, L"fr", L"LU" },
+	{ 0x340C, L"fr", L"ML" },
+	{ 0x180C, L"fr", L"MC" },
+	{ 0x200C, L"fr", L"RE" },
+	{ 0x280C, L"fr", L"SN" },
+	{ 0x100C, L"fr", L"CH" },
+	{ 0x240C, L"fr", L"CD" },
+	{ 0x0462, L"fy", L"NL" },
+	{ 0x083C, L"ga", L"IE" },
+	{ 0x043C, L"gd", L"GB" },
+	{ 0x0456, L"gl", L"ES" },
+	{ 0x0437, L"ka", L"GE" },
+	{ 0x0407, L"de", L"DE" },
+	{ 0x0C07, L"de", L"AT" },
+	{ 0x1407, L"de", L"LI" },
+	{ 0x1007, L"de", L"LU" },
+	{ 0x0807, L"de", L"CH" },
+	{ 0x0408, L"el", L"GR" },
+	{ 0x0447, L"gu", L"IN" },
+	{ 0x040D, L"he", L"IL" },
+	{ 0x0439, L"hi", L"IN" },
+	{ 0x040E, L"hu", L"HU" },
+	{ 0x040F, L"is", L"IS" },
+	{ 0x0421, L"id", L"ID" },
+	{ 0x0410, L"it", L"IT" },
+	{ 0x0810, L"it", L"CH" },
+	{ 0x0411, L"ja", L"JP" },
+	{ 0x044B, L"kn", L"IN" },
+	{ 0x043F, L"kk", L"KZ" },
+	{ 0x0453, L"km", L"KH" },
+	{ 0x0440, L"ky", L"KG" },
+	{ 0x0457, L"kok", L"IN" },
+	{ 0x0412, L"ko", L"KR" },
+	{ 0x0454, L"lo", L"LA" },
+	{ 0x0426, L"lv", L"LV" },
+	{ 0x0427, L"lt", L"LT" },
+	{ 0x042F, L"mk", L"MK" },
+	{ 0x044C, L"ml", L"IN" },
+	{ 0x043E, L"ms", L"MY" },
+	{ 0x083E, L"ms", L"BN" },
+	{ 0x043A, L"mt", L"MT" },
+	{ 0x044E, L"mr", L"IN" },
+	{ 0x0450, L"mn", L"MN" },
+	{ 0x0461, L"ne", L"NP" },
+	{ 0x0414, L"nb", L"NO" },
+	{ 0x0814, L"nn", L"NO" },
+	{ 0x0448, L"or", L"IN" },
+	{ 0x0415, L"pl", L"PL" },
+	{ 0x0416, L"pt", L"BR" },
+	{ 0x0816, L"pt", L"PT" },
+	{ 0x0446, L"pa", L"IN" },
+	{ 0x0417, L"rm", L"CH" },
+	{ 0x0418, L"ro", L"RO" },
+	{ 0x0818, L"ro", L"MD" },
+	{ 0x0419, L"ru", L"RU" },
+	{ 0x0819, L"ru", L"MD" },
+	{ 0x044F, L"sa", L"IN" },
+	{ 0x041B, L"sk", L"SK" },
+	{ 0x0424, L"sl", L"SI" },
+	{ 0x0C0A, L"es", L"ES" },
+	{ 0x040A, L"es", L"ES" },
+	{ 0x2C0A, L"es", L"AR" },
+	{ 0x400A, L"es", L"BO" },
+	{ 0x340A, L"es", L"CL" },
+	{ 0x240A, L"es", L"CO" },
+	{ 0x140A, L"es", L"CR" },
+	{ 0x1C0A, L"es", L"DO" },
+	{ 0x300A, L"es", L"EC" },
+	{ 0x440A, L"es", L"SV" },
+	{ 0x100A, L"es", L"GT" },
+	{ 0x480A, L"es", L"HN" },
+	{ 0x080A, L"es", L"MX" },
+	{ 0x4C0A, L"es", L"NI" },
+	{ 0x180A, L"es", L"PA" },
+	{ 0x3C0A, L"es", L"PY" },
+	{ 0x280A, L"es", L"PE" },
+	{ 0x500A, L"es", L"PR" },
+	{ 0x540A, L"es", L"US" },
+	{ 0x380A, L"es", L"UY" },
+	{ 0x200A, L"es", L"VE" },
+	{ 0x0441, L"sw", L"KE" },
+	{ 0x041D, L"sv", L"SE" },
+	{ 0x081D, L"sv", L"FI" },
+	{ 0x0428, L"tg", L"TJ" },
+	{ 0x0449, L"ta", L"IN" },
+	{ 0x0444, L"tt", L"RU" },
+	{ 0x044A, L"te", L"IN" },
+	{ 0x041E, L"th", L"TH" },
+	{ 0x041F, L"tr", L"TR" },
+	{ 0x0442, L"tk", L"TM" },
+	{ 0x0422, L"uk", L"UA" },
+	{ 0x0420, L"ur", L"PK" },
+	{ 0x0443, L"uz", L"UZ" },
+	{ 0x042A, L"vi", L"VN" },
+	{ 0x0452, L"cy", L"GB" },
+	{ 0x0434, L"xh", L"ZA" },
+	{ 0x0435, L"zu", L"ZA" },
+};
+
+// The high word of an identifier can hold a calendar or a digit shape: only the low word is the language.
+inline const language_code* find(unsigned int id)
+{
+	for (const language_code & entry : table)
+	{
+		if (entry.id == (id & 0xFFFF)) return &entry;
+	}
+	return nullptr;
+}
+
+inline unsigned int find_id(const std::wstring & language, const std::wstring & country)
+{
+	for (const language_code & entry : table)
+	{
+		if (language == entry.language && (country.empty() || country == entry.country)) return entry.id;
+	}
+	return 0;
+}
+}

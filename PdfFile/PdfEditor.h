@@ -1,48 +1,63 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
-#ifndef _PDF_EDITOR_H
-#define _PDF_EDITOR_H
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+#ifndef PDF_EDITOR_H
+#define PDF_EDITOR_H
 
 #include "PdfWriter.h"
 #include "PdfReader.h"
 
-HRESULT _ChangePassword(const std::wstring& wsPath, const std::wstring& wsPassword, CPdfReader* _pReader, CPdfWriter* _pWriter);
+HRESULT ChangePdfPassword(const std::wstring& wsPath, const std::wstring& wsPassword, CPdfReader* _pReader, CPdfWriter* _pWriter);
 
 struct CObjectInfo
 {
 	PdfWriter::CObjectBase* pObj;
 	int nRefCount;
 
-	CObjectInfo() { pObj = NULL; nRefCount = 0; }
+	CObjectInfo() { pObj = nullptr; nRefCount = 0; }
 	CObjectInfo(PdfWriter::CObjectBase* _pObj, int _nRefCount) : pObj(_pObj), nRefCount(_nRefCount) {}
 };
 
 class CObjectsManager
 {
 public:
-	CObjectsManager() : m_pDoc(NULL) {}
+	CObjectsManager() : m_pDoc(nullptr) {}
 
 	void AddObj(int nID, PdfWriter::CObjectBase* pObj);
 	void RemoveObj(int nID);
@@ -63,7 +78,7 @@ private:
 class CPdfEditor
 {
 public:
-	enum class Mode
+	enum class Mode : unsigned char
 	{
 		Unknown,
 		ReadOnly,
@@ -83,7 +98,7 @@ public:
 	bool AddPage(int nPageIndex);
 	bool MovePage(int nPageIndex, int nPos);
 	bool EditAnnot(int nPageIndex, int nID);
-	bool DeleteAnnot(int nID, Object* oAnnots = NULL);
+	bool DeleteAnnot(int nID, Object* oAnnots = nullptr);
 	bool EditWidgets(IAdvancedCommand* pCommand);
 	int  GetPagesCount();
 	void GetPageInfo(int nPageIndex, double* pdWidth, double* pdHeight, double* pdDpiX, double* pdDpiY);
@@ -105,10 +120,11 @@ public:
 private:
 	bool IncrementalUpdates();
 	void NewFrom();
-	void GetPageTree(XRef* xref, Object* pPagesRefObj, PdfWriter::CPageTree* pPageParent = NULL);
+	void GetPageTree(XRef* xref, Object* pPagesRefObj, PdfWriter::CPageTree* pPageParent = nullptr);
 	bool SplitPages(const int* arrPageIndex, unsigned int unLength, PDFDoc* _pDoc, int nStartRefID);
 	bool ChangeFullNameParent(int nParent, const std::string& sPrefixForm, std::vector<int>& arrRename);
 	void ScanAndProcessFonts(PDFDoc* pPDFDocument, XRef* xref, Dict* pResources, int nDepth, std::vector<int>& arrUniqueResources, PdfReader::CPdfFontList* pFontList, int nStartRefID);
+	void ScanFonts(PDFDoc* pPDFDocument, Dict* pResources);
 
 	struct CRedactData
 	{
@@ -137,4 +153,4 @@ private:
 	int m_nOriginIndex;
 };
 
-#endif // _PDF_EDITOR_H
+#endif // PDF_EDITOR_H

@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "Annotation.h"
 #include "Pages.h"
@@ -175,8 +190,8 @@ namespace PdfWriter
 	//----------------------------------------------------------------------------------------
 	CAnnotation::CAnnotation(CXref* pXref, EAnnotType eType)
 	{
-		m_pAppearance = NULL;
-		m_pDocument = NULL;
+		m_pAppearance = nullptr;
+		m_pDocument = nullptr;
 		m_pXref = pXref;
 		m_oBorder.bHave = false;
 
@@ -335,7 +350,7 @@ namespace PdfWriter
 	{
 		m_pAppearance = new CAnnotAppearance(m_pXref, this);
 		if (!m_pAppearance)
-			return NULL;
+			return nullptr;
 		Add("AP", m_pAppearance);
 		CResourcesDict* pResources = new CResourcesDict(m_pXref, false, false);
 		CAnnotAppearanceObject* pNormal = m_pAppearance->GetNormal(pResources);
@@ -1207,7 +1222,7 @@ namespace PdfWriter
 	//----------------------------------------------------------------------------------------
 	// CStampAnnotation
 	//----------------------------------------------------------------------------------------
-	CStampAnnotation::CStampAnnotation(CXref* pXref) : CMarkupAnnotation(pXref, AnnotStamp), m_pAPStream(NULL)
+	CStampAnnotation::CStampAnnotation(CXref* pXref) : CMarkupAnnotation(pXref, AnnotStamp), m_pAPStream(nullptr)
 	{
 	}
 	void CStampAnnotation::SetRotate(double nRotate)
@@ -1243,7 +1258,7 @@ namespace PdfWriter
 			CDictObject* pStreamNew = (CDictObject*)pStream->Copy();
 			CStream* pStr = new CMemoryStream();
 			pStreamNew->SetStream(m_pXref, pStr, true);
-			pStr->WriteStream(pStream->GetStream(), 0, NULL);
+			pStr->WriteStream(pStream->GetStream(), 0, nullptr);
 			pStreamNew->SetFilter(STREAM_FILTER_FLATE_DECODE);
 			pStream = pStreamNew;
 
@@ -1265,7 +1280,7 @@ namespace PdfWriter
 	}
 	void CRedactAnnotation::SetDA(CFontDict* pFont, const double& dFontSize, const std::vector<double>& arrC)
 	{
-		const char* sFontName =  NULL;
+		const char* sFontName =  nullptr;
 		if (pFont)
 		{
 			CResourcesDict* pFieldsResources = m_pDocument->GetFieldsResources();
@@ -1325,11 +1340,11 @@ namespace PdfWriter
 	//----------------------------------------------------------------------------------------
 	CWidgetAnnotation::CWidgetAnnotation(CXref* pXref, EAnnotType eType) : CAnnotation(pXref, eType)
 	{
-		m_pMK         = NULL;
-		m_pParent     = NULL;
-		m_pAppearance = NULL;
-		m_pResources  = NULL;
-		m_pFont       = NULL;
+		m_pMK         = nullptr;
+		m_pParent     = nullptr;
+		m_pAppearance = nullptr;
+		m_pResources  = nullptr;
+		m_pFont       = nullptr;
 		m_dFontSizeAP = 0;
 		m_nParentID   = 0;
 		m_nQ          = 0;
@@ -1389,9 +1404,9 @@ namespace PdfWriter
 			if (pParent2 && pParent2->GetType() == object_type_DICT)
 				pParent = (CDictObject*)pParent2;
 			else
-				return NULL;
+				return nullptr;
 		}
-		return NULL;
+		return nullptr;
 	}
 	CObjectBase* CWidgetAnnotation::GetObjValue(const std::string& sV)
 	{
@@ -1408,9 +1423,9 @@ namespace PdfWriter
 			if (pParent2 && pParent2->GetType() == object_type_DICT)
 				pParent = (CDictObject*)pParent2;
 			else
-				return NULL;
+				return nullptr;
 		}
-		return NULL;
+		return nullptr;
 	}
 	void CWidgetAnnotation::CheckMK()
 	{
@@ -1622,7 +1637,7 @@ namespace PdfWriter
 			m_pAppearance = new CAnnotAppearance(m_pXref, this);
 		Add("AP", m_pAppearance);
 		CAnnotAppearanceObject* pNormal = m_pAppearance->GetNormal();
-		pNormal->DrawSimpleText(wsValue, pCodes, unCount, m_pFont, m_dFontSize, dX, dY, 0, 0, 0, NULL, fabs(m_oRect.fRight - m_oRect.fLeft), fabs(m_oRect.fBottom - m_oRect.fTop), ppFonts, pShifts);
+		pNormal->DrawSimpleText(wsValue, pCodes, unCount, m_pFont, m_dFontSize, dX, dY, 0, 0, 0, nullptr, fabs(m_oRect.fRight - m_oRect.fLeft), fabs(m_oRect.fBottom - m_oRect.fTop), ppFonts, pShifts);
 	}
 	CAnnotAppearanceObject* CWidgetAnnotation::StartAP(int nRotate)
 	{
@@ -1631,9 +1646,9 @@ namespace PdfWriter
 		double dW = fabs(m_oRect.fRight - m_oRect.fLeft);
 		double dH = fabs(m_oRect.fBottom - m_oRect.fTop);
 		if (nRotate == 0 || nRotate == 180)
-			pNormal->StartDrawText(m_pFont, m_dFontSize, 0, 0, 0, NULL, dW, dH);
+			pNormal->StartDrawText(m_pFont, m_dFontSize, 0, 0, 0, nullptr, dW, dH);
 		else
-			pNormal->StartDrawText(m_pFont, m_dFontSize, 0, 0, 0, NULL, dH, dW);
+			pNormal->StartDrawText(m_pFont, m_dFontSize, 0, 0, 0, nullptr, dH, dW);
 		pNormal->EndText();
 
 		if (nRotate == 0)
@@ -1678,7 +1693,7 @@ namespace PdfWriter
 	//----------------------------------------------------------------------------------------
 	CPushButtonWidget::CPushButtonWidget(CXref* pXref) : CWidgetAnnotation(pXref, AnnotWidget)
 	{
-		m_pIF = NULL;
+		m_pIF = nullptr;
 		m_nI  = -1;
 		m_nRI = -1;
 		m_nIX = -1;
@@ -1842,7 +1857,7 @@ namespace PdfWriter
 
 		}
 
-		if (!m_pAppearance)
+		if (!m_pAppearance && !bNoAP)
 		{
 			m_pAppearance = new CAnnotAppearance(m_pXref, this);
 			CObjectBase* pAP = Get("AP");
@@ -1875,6 +1890,8 @@ namespace PdfWriter
 
 		if (bNoAP)
 		{
+			RemoveAP();
+
 			if (pForm)
 			{
 				CheckMK();
@@ -1889,8 +1906,8 @@ namespace PdfWriter
 			return;
 		}
 
-		CAnnotAppearanceObject* pAppearance = NULL;
-		m_pResources = new CResourcesDict(NULL, true, false);
+		CAnnotAppearanceObject* pAppearance = nullptr;
+		m_pResources = new CResourcesDict(nullptr, true, false);
 		if (nAP == 0)
 			pAppearance = m_pAppearance->GetNormal(m_pResources);
 		else if (nAP == 1)
@@ -2012,7 +2029,7 @@ namespace PdfWriter
 		if (pCodes)
 		{
 			pAppearance->StartText(m_pFont, m_dFontSize);
-			pAppearance->DrawTextLine(dX, dY, pCodes, unCount, ppFonts, NULL);
+			pAppearance->DrawTextLine(dX, dY, pCodes, unCount, ppFonts, nullptr);
 			pAppearance->EndText();
 		}
 
@@ -2025,7 +2042,7 @@ namespace PdfWriter
 	{
 		m_nSubtype = nSubtype;
 		m_nStyle = ECheckBoxStyle::Circle;
-		m_pAP = NULL;
+		m_pAP = nullptr;
 	}
 	void CCheckBoxWidget::SetV(const std::wstring& wsV)
 	{
@@ -2085,7 +2102,7 @@ namespace PdfWriter
 		}
 		else
 		{
-			CObjectBase* pAPN = NULL;
+			CObjectBase* pAPN = nullptr;
 			CObjectBase* pAP = Get("AP");
 			if (pAP->GetType() == object_type_DICT)
 				pAPN = ((CDictObject*)pAP)->Get("N");
@@ -2104,7 +2121,7 @@ namespace PdfWriter
 					}
 				}
 			}
-			pAPN = NULL;
+			pAPN = nullptr;
 			if (pAP->GetType() == object_type_DICT)
 				pAPN = ((CDictObject*)pAP)->Get("D");
 			if (pAPN && pAPN->GetType() == object_type_DICT)
@@ -2132,7 +2149,7 @@ namespace PdfWriter
 	{
 		if (!m_pAP)
 		{
-			m_pAP = new CCheckBoxAnnotAppearance(m_pXref, this, m_sAP_N_Yes.empty() ? NULL : m_sAP_N_Yes.c_str());
+			m_pAP = new CCheckBoxAnnotAppearance(m_pXref, this, m_sAP_N_Yes.empty() ? nullptr : m_sAP_N_Yes.c_str());
 			Add("AP", m_pAP);
 		}
 

@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 /**
  * libpsd - Photoshop file formats (*.psd) decode library
  * Copyright (C) 2004-2007 Graphest Software.
@@ -27,7 +32,7 @@
 #include "psd_config.h"
 
 #ifdef PSD_INCLUDE_ZLIB
-#include "../zlib/zlib.h"
+#include <zlib.h>
 #include <memory.h>
 
 psd_status psd_unzip_without_prediction(psd_uchar *src_buf, psd_int src_len, 

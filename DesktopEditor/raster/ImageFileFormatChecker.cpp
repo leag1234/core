@@ -1,30 +1,46 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "ImageFileFormatChecker.h"
 #include "../common/File.h"
 #include "../cximage/CxImage/ximacfg.h"
+#include "Pnm/PnmFile.h"
 #if CXIMAGE_SUPPORT_HEIF
 #include "heif/heif.h"
 #endif
@@ -35,20 +51,6 @@
 
 #define MIN_SIZE_BUFFER 4096
 #define MAX_SIZE_BUFFER 102400
-
-typedef struct ___tagBITMAPINFOHEADER {
-	DWORD      biSize;
-	LONG       biWidth;
-	LONG       biHeight;
-	WORD       biPlanes;
-	WORD       biBitCount;
-	DWORD      biCompression;
-	DWORD      biSizeImage;
-	LONG       biXPelsPerMeter;
-	LONG       biYPelsPerMeter;
-	DWORD      biClrUsed;
-	DWORD      biClrImportant;
-} ___BITMAPINFOHEADER;
 
 CImageFileFormatChecker::CImageFileFormatChecker()
 {
@@ -114,9 +116,10 @@ bool CImageFileFormatChecker::isTiffFile(BYTE* pBuffer,DWORD dwBytes)
 	if (eFileType)
 		return false;
 
-	if ((dwBytes >=4) && ( (0x49 == pBuffer[0]) && (0x49 == pBuffer[1]) && (0x2A == pBuffer[2]) && (0x00 == pBuffer[3]) ) ||
+	if ((dwBytes >= 4) && (
+			( (0x49 == pBuffer[0]) && (0x49 == pBuffer[1]) && (0x2A == pBuffer[2]) && (0x00 == pBuffer[3]) ) ||
 			( (0x4D == pBuffer[0]) && (0x4D == pBuffer[1]) && (0x00 == pBuffer[2]) && (0x2A == pBuffer[3]) ) ||
-			( (0x49 == pBuffer[0]) && (0x49 == pBuffer[1]) && (0x2A == pBuffer[2]) && (0x00 == pBuffer[3]) ))
+			( (0x49 == pBuffer[0]) && (0x49 == pBuffer[1]) && (0x2A == pBuffer[2]) && (0x00 == pBuffer[3]) )))
 		return true;
 	
 	return false;
@@ -127,8 +130,9 @@ bool CImageFileFormatChecker::isWmfFile(BYTE* pBuffer,DWORD dwBytes)
 	if (eFileType)
 		return false;
 	
-	if ((dwBytes >=6) && ((0xD7 == pBuffer[0]) && (0xCD == pBuffer[1]) && (0xC6 == pBuffer[2]) && (0x9A == pBuffer[3])&& (0x00 == pBuffer[4]) && (0x00 == pBuffer[5]) ) ||
-			((0x01 == pBuffer[0]) && (0x00 == pBuffer[1]) && (0x09 == pBuffer[2]) && (0x00 == pBuffer[3]) && (0x00 == pBuffer[4]) && (0x03 == pBuffer[5]) ))
+	if ((dwBytes >= 6) && (
+			((0xD7 == pBuffer[0]) && (0xCD == pBuffer[1]) && (0xC6 == pBuffer[2]) && (0x9A == pBuffer[3]) && (0x00 == pBuffer[4]) && (0x00 == pBuffer[5])) ||
+			((0x01 == pBuffer[0]) && (0x00 == pBuffer[1]) && (0x09 == pBuffer[2]) && (0x00 == pBuffer[3]) && (0x00 == pBuffer[4]) && (0x03 == pBuffer[5]))))
 		return true;
 	
 	return false;
@@ -230,25 +234,36 @@ bool CImageFileFormatChecker::isWbFile(BYTE* pBuffer,DWORD dwBytes)
 bool CImageFileFormatChecker::isIcoFile(BYTE* pBuffer,DWORD dwBytes)
 {
 	if (eFileType)return false;
-	
-	if ( (16 <= dwBytes) && (0x00 == pBuffer[0] && 0x00 == pBuffer[1]))
+
+	// The header (6 bytes: reserved 0, type 1 for icons or 2 for cursors, image
+	// count) and the first directory entry (16 bytes), which ends with the
+	// offset of the image
+	if ( (22 <= dwBytes) && (0x00 == pBuffer[0] && 0x00 == pBuffer[1] && (0x01 == pBuffer[2] || 0x02 == pBuffer[2]) && 0x00 == pBuffer[3]
+							 && (0x00 != pBuffer[4] || 0x00 != pBuffer[5])))
 	{
-		long width = pBuffer [6];
-		long height = pBuffer [7];
+		DWORD width = pBuffer[6];
+		if (width == 0)
+			width = 256;
 
-		if (width==0)width =256;
-		if (height==0)height =256;
+		const DWORD offset_image = pBuffer[18] | (pBuffer[19] << 8) | (pBuffer[20] << 16) | ((DWORD)pBuffer[21] << 24);
+		if (offset_image > dwBytes)
+			return false;
+		const BYTE* image = pBuffer + offset_image;
+		const DWORD image_bytes = dwBytes - offset_image;
 
-		DWORD offset_image = *(DWORD*)(pBuffer+18);
-
-		if (offset_image < dwBytes-40)
+		// A PNG image: the width is in the IHDR chunk, big-endian
+		if (24 <= image_bytes && 0x89 == image[0] && 'P' == image[1] && 'N' == image[2] && 'G' == image[3])
 		{
-			___BITMAPINFOHEADER *image_header=0;//bmp or png
-			image_header = (___BITMAPINFOHEADER *)(pBuffer + offset_image);
+			const DWORD png_width = ((DWORD)image[16] << 24) | (image[17] << 16) | (image[18] << 8) | image[19];
+			return width == png_width;
+		}
 
-			if (width == image_header->biWidth
-					/*height == image_header->biHeight*/) // the header may have interlaced height
-				return true;
+		// A bitmap: the width follows the size of the BITMAPINFOHEADER (the
+		// height counts the AND mask too, so it is twice the icon's)
+		if (8 <= image_bytes && 40 == (image[0] | (image[1] << 8) | (image[2] << 16) | ((DWORD)image[3] << 24)))
+		{
+			const DWORD bmp_width = image[4] | (image[5] << 8) | (image[6] << 16) | ((DWORD)image[7] << 24);
+			return width == bmp_width;
 		}
 	}
 
@@ -259,9 +274,11 @@ bool CImageFileFormatChecker::isPsdFile(BYTE* pBuffer,DWORD dwBytes)
 {
 	if (eFileType)return false;
 
+	// "8BPS", version 1 (2 is the large document format), 6 reserved zero bytes
 	if ( (12 <= dwBytes) && (0x38 == pBuffer[0] && 0x42 == pBuffer[1]  && 0x50 == pBuffer[2]  && 0x53 == pBuffer[3]
-							 && 0x00 == pBuffer[6] && 0x00 == pBuffer[7]  && 0x18 == pBuffer[8]
-							 && 0x00 == pBuffer[9] && 0x00 == pBuffer[10]  && 0x18 == pBuffer[11]))
+							 && 0x00 == pBuffer[4] && 0x01 == pBuffer[5]
+							 && 0x00 == pBuffer[6] && 0x00 == pBuffer[7]  && 0x00 == pBuffer[8]
+							 && 0x00 == pBuffer[9] && 0x00 == pBuffer[10]  && 0x00 == pBuffer[11]))
 		return true;
 
 	return false;
@@ -272,10 +289,19 @@ bool CImageFileFormatChecker::isRasFile(BYTE* pBuffer,DWORD dwBytes)//sun image
 	if (eFileType)return false;
 	
 	if ( (16 <= dwBytes) && (0x59 == pBuffer[0] && 0xa6 == pBuffer[1]  && 0x6a == pBuffer[2]  && 0x95 == pBuffer[3]
-							 && 0x00 == pBuffer[4] && 0x00 == pBuffer[5]  && 0x18 == pBuffer[15]))
+							 && 0x00 == pBuffer[4] && 0x00 == pBuffer[5]
+							 && 0x00 == pBuffer[12] && 0x00 == pBuffer[13] && 0x00 == pBuffer[14]
+							 && (0x01 == pBuffer[15] || 0x08 == pBuffer[15] || 0x18 == pBuffer[15] || 0x20 == pBuffer[15])))
 		return true;
 
 	return false;
+}
+//pbm, pgm, ppm
+bool CImageFileFormatChecker::isPnmFile(BYTE* pBuffer,DWORD dwBytes)
+{
+	if (eFileType)return false;
+
+	return NSPnm::IsPnm(pBuffer, dwBytes);
 }
 //http://www.atari-portfolio.co.uk/library/text/pgxspec.txt
 bool CImageFileFormatChecker::isPgxFile(BYTE* pBuffer,DWORD dwBytes)
@@ -532,6 +558,10 @@ bool CImageFileFormatChecker::isImageFile(const std::wstring& fileName)
 	{
 		eFileType = _CXIMAGE_FORMAT_RAS;
 	}
+	else if (isPnmFile(buffer,sizeRead))
+	{
+		eFileType = _CXIMAGE_FORMAT_PNM;
+	}
 	else if (isIpodFile(buffer,sizeRead))
 	{
 		eFileType = _CXIMAGE_FORMAT_UNKNOWN;
@@ -642,6 +672,10 @@ bool CImageFileFormatChecker::isImageFile(BYTE* buffer, DWORD sizeRead)
 	{
 		eFileType = _CXIMAGE_FORMAT_WB;
 	}
+	if (isWebPFile(buffer, sizeRead))
+	{
+		eFileType = _CXIMAGE_FORMAT_WEBP;
+	}
 	if (isPsdFile(buffer, sizeRead))
 	{
 		eFileType = _CXIMAGE_FORMAT_PSD;
@@ -649,6 +683,10 @@ bool CImageFileFormatChecker::isImageFile(BYTE* buffer, DWORD sizeRead)
 	if (isRasFile(buffer, sizeRead))
 	{
 		eFileType = _CXIMAGE_FORMAT_RAS;
+	}
+	if (isPnmFile(buffer, sizeRead))
+	{
+		eFileType = _CXIMAGE_FORMAT_PNM;
 	}
 
 	if (isIpodFile(buffer,sizeRead))

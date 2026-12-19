@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "OOXcnfStyleReader.h"
@@ -47,59 +62,57 @@ void CcnfStyle::SetDefault()
 CcnfStyle CcnfStyle::Normalize()
 {
 	CcnfStyle oResult;
-	if( true == bFirstRowFirstCol )
+	if( bFirstRowFirstCol )
 		oResult.bFirstRowFirstCol = true;
-	else if( true == bFirstRowLastCol )
+	else if( bFirstRowLastCol )
 		oResult.bFirstRowLastCol = true;
-	else if( true == bLastRowFirstCol )
+	else if( bLastRowFirstCol )
 		oResult.bLastRowFirstCol = true;
-	else if( true == bLastRowLastCol )
+	else if( bLastRowLastCol )
 		oResult.bLastRowLastCol = true;
-	else if( true == bLastRowLastCol )
-		oResult.bLastRowLastCol = true;
-	else if( true == bFirstCol )
+	else if( bFirstCol )
 		oResult.bFirstCol = true;
-	else if( true == bLastCol )
+	else if( bLastCol )
 		oResult.bLastCol = true;
-	else if( true == bFirstRow )
+	else if( bFirstRow )
 		oResult.bFirstRow = true;
-	else if( true == bLastRow )
+	else if( bLastRow )
 		oResult.bLastRow = true;
-	else if( true == bOddHBand )
+	else if( bOddHBand )
 		oResult.bOddHBand = true;
-	else if( true == bEvenHBand )
+	else if( bEvenHBand )
 		oResult.bEvenHBand = true;
-	else if( true == bOddVBand )
+	else if( bOddVBand )
 		oResult.bOddVBand = true;
-	else if( true == bEvenVBand )
+	else if( bEvenVBand )
 		oResult.bEvenVBand = true;
 	return oResult;
 }
 void CcnfStyle::Merge( CcnfStyle& ocnfStyle )
 {
-	if( true == ocnfStyle.bFirstRowFirstCol )
+	if( ocnfStyle.bFirstRowFirstCol )
 		bFirstRowFirstCol = true;
-	if( true == ocnfStyle.bFirstRowLastCol )
+	if( ocnfStyle.bFirstRowLastCol )
 		bFirstRowLastCol = true;
-	if( true == ocnfStyle.bLastRowFirstCol )
+	if( ocnfStyle.bLastRowFirstCol )
 		bLastRowFirstCol = true;
-	if( true == ocnfStyle.bLastRowLastCol )
+	if( ocnfStyle.bLastRowLastCol )
 		bLastRowLastCol = true;
-	if( true == ocnfStyle.bFirstCol )
+	if( ocnfStyle.bFirstCol )
 		bFirstCol = true;
-	if( true == ocnfStyle.bLastCol )
+	if( ocnfStyle.bLastCol )
 		bLastCol = true;
-	if( true == ocnfStyle.bFirstRow )
+	if( ocnfStyle.bFirstRow )
 		bFirstRow = true;
-	if( true == ocnfStyle.bLastRow )
+	if( ocnfStyle.bLastRow )
 		bLastRow = true;
-	if( true == ocnfStyle.bOddHBand )
+	if( ocnfStyle.bOddHBand )
 		bOddHBand = true;
-	if( true == ocnfStyle.bEvenHBand )
+	if( ocnfStyle.bEvenHBand )
 		bEvenHBand = true;
-	if( true == ocnfStyle.bOddVBand )
+	if( ocnfStyle.bOddVBand )
 		bOddVBand = true;
-	if( true == ocnfStyle.bEvenVBand )
+	if( ocnfStyle.bEvenVBand )
 		bEvenVBand = true;
 }
 bool CcnfStyle::operator <( CcnfStyle& ocnfStyle )
@@ -109,56 +122,56 @@ bool CcnfStyle::operator <( CcnfStyle& ocnfStyle )
 int CcnfStyle::ToInt()
 {
 	int nResult = 0;
-	if( true == bFirstRowFirstCol || true == bFirstRowLastCol || true == bLastRowFirstCol || true == bLastRowLastCol )
+	if( bFirstRowFirstCol || bFirstRowLastCol || bLastRowFirstCol || bLastRowLastCol )
 		nResult |= 1<<4;
-	if( true == bFirstRow || true == bLastRow )
+	if( bFirstRow || bLastRow )
 		nResult |= 1<<3;
-	if( true == bFirstCol || true == bLastCol )
+	if( bFirstCol || bLastCol )
 		nResult |= 1<<2;
-	if( true == bOddHBand || true == bEvenHBand )
+	if( bOddHBand || bEvenHBand )
 		nResult |= 1<<1;
-	if( true == bOddVBand || true == bEvenVBand )
+	if( bOddVBand || bEvenVBand )
 		nResult |= 1;
 	return nResult;
 }
 RtfTableStylePtr CcnfStyle::ApplyTableStyle( RtfTableStylePtr oInputStyle )
 {
-	if( NULL == oInputStyle )
+	if( nullptr == oInputStyle )
 		return oInputStyle;
 
 	RtfTableStylePtr oOutputStyle ( new RtfTableStyle() );
 
 	oOutputStyle->Merge( oInputStyle );
-	if( true == bOddVBand && NULL != oInputStyle->m_oBandVerOdd )
+	if( bOddVBand && nullptr != oInputStyle->m_oBandVerOdd )
 		oOutputStyle->Merge( oInputStyle->m_oBandVerOdd );
-	if( true == bEvenVBand && NULL != oInputStyle->m_oBandVerEven )
+	if( bEvenVBand && nullptr != oInputStyle->m_oBandVerEven )
 		oOutputStyle->Merge( oInputStyle->m_oBandVerEven );
-	if( true == bOddHBand && NULL != oInputStyle->m_oBandHorOdd )
+	if( bOddHBand && nullptr != oInputStyle->m_oBandHorOdd )
 		oOutputStyle->Merge( oInputStyle->m_oBandHorOdd );
-	if( true == bEvenHBand && NULL != oInputStyle->m_oBandHorEven )
+	if( bEvenHBand && nullptr != oInputStyle->m_oBandHorEven )
 		oOutputStyle->Merge( oInputStyle->m_oBandHorEven );
-	if( true == bLastCol && NULL != oInputStyle->m_oLastCol )
+	if( bLastCol && nullptr != oInputStyle->m_oLastCol )
 		oOutputStyle->Merge( oInputStyle->m_oLastCol );
-	if( true == bFirstCol && NULL != oInputStyle->m_oFirstCol )
+	if( bFirstCol && nullptr != oInputStyle->m_oFirstCol )
 		oOutputStyle->Merge( oInputStyle->m_oFirstCol );
-	if( true == bLastRow && NULL != oInputStyle->m_oLastRow )
+	if( bLastRow && nullptr != oInputStyle->m_oLastRow )
 		oOutputStyle->Merge( oInputStyle->m_oLastRow );
-	if( true == bFirstRow && NULL != oInputStyle->m_oFirstRow )
+	if( bFirstRow && nullptr != oInputStyle->m_oFirstRow )
 		oOutputStyle->Merge( oInputStyle->m_oFirstRow );
-	if( true == bFirstRowFirstCol && NULL != oInputStyle->m_oNWCell )
+	if( bFirstRowFirstCol && nullptr != oInputStyle->m_oNWCell )
 		oOutputStyle->Merge( oInputStyle->m_oNWCell );
-	if( true == bFirstRowLastCol && NULL != oInputStyle->m_oNECell )
+	if( bFirstRowLastCol && nullptr != oInputStyle->m_oNECell )
 		oOutputStyle->Merge( oInputStyle->m_oNECell );
-	if( true == bLastRowFirstCol && NULL != oInputStyle->m_oSWCell )
+	if( bLastRowFirstCol && nullptr != oInputStyle->m_oSWCell )
 		oOutputStyle->Merge( oInputStyle->m_oSWCell );
-	if( true == bLastRowLastCol && NULL != oInputStyle->m_oSECell )
+	if( bLastRowLastCol && nullptr != oInputStyle->m_oSECell )
 		oOutputStyle->Merge( oInputStyle->m_oSECell );
 
 	return oOutputStyle;
 }
 void CcnfStyle::ApplyTableStyleToCellBorder( RtfTableStylePtr oInputStyle, RtfCellProperty& oOutputProperty, int nCurX, int nCurY, int nWidth, int nHeight )
 {
-	if( NULL == oInputStyle )
+	if( nullptr == oInputStyle )
 		return;
 	int nRowsInBand = 1;
 	int nColsInBand = 1;
@@ -193,9 +206,9 @@ void CcnfStyle::ApplyTableStyleToCellBorder( RtfTableStylePtr oInputStyle, RtfCe
 			int nDelta = nCurX - nBoundLeft;//get the number of columns between
 			int nPlace = nDelta % nColsInBand;//get the number inside the band
 			//Assume that the flags are placed correctly
-			if( true == bOddVBand && NULL != oInputStyle->m_oBandVerOdd )
+			if( bOddVBand && nullptr != oInputStyle->m_oBandVerOdd )
 				ApplyOneStyleToCellBorder( oInputStyle->m_oBandVerOdd, oOutputProperty, nCurX, nCurY, nCurX - nPlace, nCurX - nPlace + nColsInBand - 1, 0, nHeight - 1 );
-			if( true == bEvenVBand && NULL != oInputStyle->m_oBandVerEven )
+			if( bEvenVBand && nullptr != oInputStyle->m_oBandVerEven )
 				ApplyOneStyleToCellBorder( oInputStyle->m_oBandVerEven, oOutputProperty, nCurX, nCurY, nCurX - nPlace, nCurX - nPlace + nColsInBand - 1, 0, nHeight - 1 );
 		}
 	}
@@ -213,34 +226,34 @@ void CcnfStyle::ApplyTableStyleToCellBorder( RtfTableStylePtr oInputStyle, RtfCe
 			int nDelta = nCurY - nBoundTop;//get the number of columns between
 			int nPlace = nDelta % nRowsInBand;//get the number inside the band
 			//Assume that the flags are placed correctly
-			if( true == bOddHBand && NULL != oInputStyle->m_oBandHorOdd )
+			if( bOddHBand && nullptr != oInputStyle->m_oBandHorOdd )
 				ApplyOneStyleToCellBorder( oInputStyle->m_oBandHorOdd, oOutputProperty, nCurX, nCurY, 0, nWidth - 1, nCurY - nPlace, nCurY - nPlace + nRowsInBand - 1 );
-			if( true == bEvenHBand && NULL != oInputStyle->m_oBandHorEven )
+			if( bEvenHBand && nullptr != oInputStyle->m_oBandHorEven )
 				ApplyOneStyleToCellBorder( oInputStyle->m_oBandHorEven, oOutputProperty, nCurX, nCurY, 0, nWidth - 1, nCurY - nPlace, nCurY - nPlace + nRowsInBand - 1 );
 		}
 	}
-	if( true == bLastCol )
+	if( bLastCol )
 		ApplyOneStyleToCellBorder( oInputStyle->m_oLastCol, oOutputProperty, nCurX, nCurY, nWidth - 1, nWidth - 1, 0, nHeight - 1 );
-	if( true == bFirstCol )
+	if( bFirstCol )
 		ApplyOneStyleToCellBorder( oInputStyle->m_oFirstCol, oOutputProperty, nCurX, nCurY, 0, 0, 0, nHeight - 1 );
-	if( true == bLastRow )
+	if( bLastRow )
 		ApplyOneStyleToCellBorder( oInputStyle->m_oLastRow, oOutputProperty, nCurX, nCurY, 0, nWidth - 1, nHeight - 1, nHeight - 1 );
-	if( true == bFirstRow )
+	if( bFirstRow )
 		ApplyOneStyleToCellBorder( oInputStyle->m_oFirstRow, oOutputProperty, nCurX, nCurY, 0, nWidth - 1, 0, 0 );
-	if( true == bFirstRowFirstCol )
+	if( bFirstRowFirstCol )
 		ApplyOneStyleToCellBorder( oInputStyle->m_oNWCell, oOutputProperty, nCurX, nCurY, 0, 0, 0, 0 );
-	if( true == bFirstRowLastCol )
+	if( bFirstRowLastCol )
 		ApplyOneStyleToCellBorder( oInputStyle->m_oNECell, oOutputProperty, nCurX, nCurY, nWidth - 1, nWidth - 1, 0, 0 );
-	if( true == bLastRowFirstCol )
+	if( bLastRowFirstCol )
 		ApplyOneStyleToCellBorder( oInputStyle->m_oSWCell, oOutputProperty, nCurX, nCurY, 0, 0, nHeight - 1, nHeight - 1 );
-	if( true == bLastRowLastCol )
+	if( bLastRowLastCol )
 		ApplyOneStyleToCellBorder( oInputStyle->m_oSECell, oOutputProperty, nCurX, nCurY, nWidth - 1, nWidth - 1, nHeight - 1, nHeight - 1 );
 }
 void CcnfStyle::ApplyTableStyleToCellBorder( RtfTableStylePtr oInputStyle, RtfCellProperty& oOutputProperty, int nCurX, int nCurY, int nBoundLeft, int nBoundRight, int nBoundTop, int nBoundBottom )
 {
-	if( NULL == oInputStyle )
+	if( nullptr == oInputStyle )
 		return;
-	if( !(nBoundLeft <= nCurX && nCurX <= nBoundRight && nBoundTop <= nCurY && nCurY <= nBoundBottom) )
+	if( nBoundLeft > nCurX || nCurX > nBoundRight || nBoundTop > nCurY || nCurY > nBoundBottom )
 		return;
 
 	if( nBoundLeft == nCurX )
@@ -291,9 +304,9 @@ void CcnfStyle::ApplyTableStyleToCellBorder( RtfTableStylePtr oInputStyle, RtfCe
 }
 void CcnfStyle::ApplyOneStyleToCellBorder( RtfTableStylePtr oInputStyle, RtfCellProperty& oOutputProperty, int nCurX, int nCurY, int nBoundLeft, int nBoundRight, int nBoundTop, int nBoundBottom )
 {
-	if( NULL == oInputStyle )
+	if( nullptr == oInputStyle )
 		return;
-	if( !(nBoundLeft <= nCurX && nCurX <= nBoundRight && nBoundTop <= nCurY && nCurY <= nBoundBottom) )
+	if( nBoundLeft > nCurX || nCurX > nBoundRight || nBoundTop > nCurY || nCurY > nBoundBottom )
 		return;
 	//nothing affects them
 	oOutputProperty.m_oBorderDiagonalLR.Merge( oInputStyle->m_oCellProp.m_oBorderDiagonalLR );
@@ -342,9 +355,9 @@ OOXcnfStyleReader::OOXcnfStyleReader(ComplexTypes::Word::CCnf *ooxCnfStyle)
 {
 	m_ooxCnfStyle = ooxCnfStyle;
 }
-bool OOXcnfStyleReader::Parse( ReaderParameter oParam, CcnfStyle& oOutput)
+bool OOXcnfStyleReader::Parse( ReaderParameter  /*oParam*/, CcnfStyle& oOutput)
 {
-	if (m_ooxCnfStyle == NULL) return false;
+	if (m_ooxCnfStyle == nullptr) return false;
 
 	if (m_ooxCnfStyle->m_oVal.IsInit())
 	{

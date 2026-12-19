@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "XpsPage.h"
 #include <stdio.h>
@@ -39,7 +54,7 @@
 #define xpsUnitToMM(x) ((x) * 25.4 / 96)
 #endif
 
-#define IsFromResource(String) (!String.empty() && '{' == String[0])
+#define IsFromResource(String) (!(String).empty() && '{' == (String)[0])
 
 namespace XPS
 {
@@ -260,11 +275,7 @@ namespace XPS
 		{
 			wsNodeName = oReader.GetNameNoNS();
 
-			if (wsNodeName == L"FixedPage.Resources")
-			{
-				bResource = ReadResource(oReader, pRenderer, pState);
-			}
-			else if (wsNodeName == L"Canvas.Resources")
+			if (wsNodeName == L"FixedPage.Resources" || wsNodeName == L"Canvas.Resources")
 			{
 				bResource = ReadResource(oReader, pRenderer, pState);
 			}
@@ -306,20 +317,20 @@ namespace XPS
 							ReadAttribute(oReader, L"Requires", wsAttr);
 							if (wsAttr == L"xps")
 							{
-								DrawCanvas(oReader, pRenderer, pState, NULL);
+								DrawCanvas(oReader, pRenderer, pState, nullptr);
 								break;
 							}
 						}
 						else if (wsNodeName == L"Fallback")
 						{
-							DrawCanvas(oReader, pRenderer, pState, NULL);
+							DrawCanvas(oReader, pRenderer, pState, nullptr);
 							break;
 						}
 					}
 				}
 			}
 
-			if (NULL != pbBreak && *pbBreak)
+			if (nullptr != pbBreak && *pbBreak)
 				return;
 		}		
 
@@ -335,7 +346,7 @@ namespace XPS
 		if (bResource)
 			pState->PopResource();
 	}
-	bool Page::ReadResource(XmlUtils::CXmlLiteReader& oReader, IRenderer* pRenderer, CContextState* pState)
+	bool Page::ReadResource(XmlUtils::CXmlLiteReader& oReader, IRenderer* /*pRenderer*/, CContextState* pState)
 	{
 		if (oReader.IsEmptyNode())
 			return false;
@@ -411,8 +422,8 @@ namespace XPS
 		std::wstring wsIndicies;
 		int nBidiLevel = 0;
 		CWString wsClip, wsTransform;
-		unsigned short* pUtf16    = NULL;
-		unsigned short* pUtf16Ptr = NULL;
+		unsigned short* pUtf16    = nullptr;
+		unsigned short* pUtf16Ptr = nullptr;
 		unsigned int unUtf16Len = 0;
 		CWString wsIndices;
 		CWString wsFill;
@@ -454,7 +465,7 @@ namespace XPS
                         // the font isn't odttf - need to add it to the external font storage if necessary
                         if (IFolder::iftZip == m_wsRootPath->getType() && NSFonts::NSApplicationFontStream::GetGlobalMemoryStorage())
                         {
-                            IFolder::CBuffer* buffer = NULL;
+                            IFolder::CBuffer* buffer = nullptr;
                             m_wsRootPath->read(wsFontPath, buffer);
 
                             if (NSFonts::NSApplicationFontStream::GetGlobalMemoryStorage())
@@ -554,7 +565,7 @@ namespace XPS
 		}
 		oReader.MoveToElement();
 
-		CBrush* pBrush = NULL;
+		CBrush* pBrush = nullptr;
 		bool bDeleteBrush = false;
 		if (!wsFill.empty())
 		{
@@ -631,7 +642,7 @@ namespace XPS
 		TIndicesEntry oEntry;
 		int nIndicesPos = 0, nIndicesLen = wsIndices.size();
 		int nUtf16Pos = 0;
-		bool bRtoL = (nBidiLevel % 2 ? true : false);
+		bool bRtoL = (nBidiLevel % 2 != 0);
 
 		std::wstring sFullFontPath = m_wsRootPath->getFullFilePath(wsFontPath);
 		if (NSFonts::NSApplicationFontStream::GetGlobalMemoryStorage())
@@ -824,7 +835,7 @@ namespace XPS
 		BYTE nJoinStyle = Aggplus::LineJoinMiter;
 		double dMiter   = 10.0;
 
-		double* pDashPattern  = NULL;
+		double* pDashPattern  = nullptr;
 		LONG lDashPatternSize = 0;
 		double dDashOffset    = 0.0;
 		CWString wsFill;
@@ -869,6 +880,7 @@ namespace XPS
 					int nDashArrayCount = arrDashArray.size();
 					if (nDashArrayCount > 0)
 					{
+						RELEASEARRAYOBJECTS(pDashPattern);
 						pDashPattern = new double[nDashArrayCount];
 						if (pDashPattern)
 						{
@@ -1027,7 +1039,7 @@ namespace XPS
 			}
 		}
 
-		CBrush* pBrush = NULL;
+		CBrush* pBrush = nullptr;
 		bool bDeleteBrush = false;
 		if (!wsFill.empty())
 		{

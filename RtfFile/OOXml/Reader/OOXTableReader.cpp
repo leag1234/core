@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "OOXtblPrReader.h"
 #include "OOXTableRowReader.h"
@@ -37,10 +52,10 @@ OOXtrPrReader::OOXtrPrReader(OOX::Logic::CTableRowProperties*	ooxTableRowProps)
 }
 bool OOXtrPrReader::Parse( ReaderParameter oParam , RtfRowProperty& oOutputProperty, CcnfStyle& oConditionalTableStyle)
 {
-	if (m_ooxTableRowProps == NULL) return false;
+	if (m_ooxTableRowProps == nullptr) return false;
 
 	//look for cnfStyle and apply the external style
-	if( NULL != oParam.poTableStyle )
+	if( nullptr != oParam.poTableStyle )
 	{
 		if( m_ooxTableRowProps->m_oCnfStyle.IsInit() )
 		{
@@ -52,7 +67,7 @@ bool OOXtrPrReader::Parse( ReaderParameter oParam , RtfRowProperty& oOutputPrope
 		}
 	}
 	RtfTableStylePtr oResultStyle = oConditionalTableStyle.ApplyTableStyle( oParam.poTableStyle );
-	if( NULL != oResultStyle )
+	if( nullptr != oResultStyle )
 		oOutputProperty.Merge( oResultStyle->m_oRowProp );
 
 	if (m_ooxTableRowProps->m_oTblHeader.IsInit() )
@@ -68,7 +83,7 @@ bool OOXtrPrReader::Parse( ReaderParameter oParam , RtfRowProperty& oOutputPrope
 		{
 			case SimpleTypes::jctableCenter : oOutputProperty.m_eJust = RtfRowProperty::rj_trqc; break;
 			case SimpleTypes::jctableEnd    : oOutputProperty.m_eJust = RtfRowProperty::rj_trqr; break;
-			case SimpleTypes::jctableStart  : oOutputProperty.m_eJust = RtfRowProperty::rj_trql; break;
+			case SimpleTypes::jctableStart  :
 			case SimpleTypes::jctableLeft   : oOutputProperty.m_eJust = RtfRowProperty::rj_trql; break;
 			case SimpleTypes::jctableRight  : oOutputProperty.m_eJust = RtfRowProperty::rj_trqr; break;
 		}
@@ -121,7 +136,7 @@ OOXTableReader::OOXTableReader(OOX::Logic::CTbl *ooxTable)
 }
 bool OOXTableReader::Parse( ReaderParameter oParam, RtfTable& oOutputTable )
 {
-	if (m_ooxTable == NULL) return false;
+	if (m_ooxTable == nullptr) return false;
 
 	bool bExistTablPr = false;
 	//first read the properties
@@ -137,7 +152,7 @@ bool OOXTableReader::Parse( ReaderParameter oParam, RtfTable& oOutputTable )
 	if( PROP_DEF != oOutputTable.m_oProperty.m_nStyle )
 	{
 		RtfStylePtr oTempStyle;
-		if( true == oParam.oRtf->m_oStyleTable.GetStyle(oOutputTable.m_oProperty.m_nStyle, oTempStyle) )
+		if( oParam.oRtf->m_oStyleTable.GetStyle(oOutputTable.m_oProperty.m_nStyle, oTempStyle) )
 		{
 			RtfStylePtr oResultStyle = oParam.oRtf->m_oStyleTable.GetStyleResulting( oTempStyle );
 			if( RtfStyle::stTable == oResultStyle->m_eType )
@@ -151,7 +166,7 @@ bool OOXTableReader::Parse( ReaderParameter oParam, RtfTable& oOutputTable )
 			}
 		}
 	}
-	else if( true == bExistTablPr )
+	else if( bExistTablPr )
 	{
 		RtfTableStylePtr poTableStyle ( new RtfTableStyle() );
 		poTableStyle->m_oTableProp.Merge( oOutputTable.m_oProperty ); // will be used below
@@ -172,7 +187,7 @@ bool OOXTableReader::Parse( ReaderParameter oParam, RtfTable& oOutputTable )
 
     for (size_t i =0; i < m_ooxTable->m_arrItems.size(); ++i)
 	{	
-		if ( m_ooxTable->m_arrItems[i] == NULL) continue;
+		if ( m_ooxTable->m_arrItems[i] == nullptr) continue;
 		if ( m_ooxTable->m_arrItems[i]->getType() != OOX::et_w_tr) continue;
 
 		ReaderParameter newParam	= oParam;
@@ -212,7 +227,7 @@ void OOXTableReader::ApplyParagraphProperty( RtfTable& oOutputTable )
 					for (int k = 0; k < oCurCell->GetCount(); k++ )
 					{
 						oCurCell->GetItem(pCurTextItem, k);
-						if( NULL != pCurTextItem && pCurTextItem->GetType() == TYPE_RTF_PARAGRAPH )
+						if( nullptr != pCurTextItem && pCurTextItem->GetType() == TYPE_RTF_PARAGRAPH )
 						{
 							boost::shared_ptr<RtfParagraph> oCurParagraph = boost::static_pointer_cast<RtfParagraph,ITextItem>( pCurTextItem );
 							oCurParagraph->m_oProperty.m_oFrame.ApplyParagraphProp( oOutputTable.m_oProperty );
@@ -230,7 +245,7 @@ OOXTableRowReader::OOXTableRowReader(OOX::Logic::CTr *ooxRowTable, OOX::Logic::C
 }
 bool OOXTableRowReader::Parse( ReaderParameter oParam, RtfTableRow& oOutputRow, int nCurRow, int nRowCount)
 {
-    if (m_ooxRowTable == NULL) return false;
+    if (m_ooxRowTable == nullptr) return false;
 
     CcnfStyle oConditionStyle;
 
@@ -251,12 +266,12 @@ bool OOXTableRowReader::Parse( ReaderParameter oParam, RtfTableRow& oOutputRow, 
 
     for (size_t i = 0; i < m_ooxRowTable->m_arrItems.size(); ++i)
     {
-        if ( m_ooxRowTable->m_arrItems[i] == NULL )		continue;
+        if ( m_ooxRowTable->m_arrItems[i] == nullptr )		continue;
         if ( m_ooxRowTable->m_arrItems[i]->getType() != OOX::et_w_tc) continue;//TODO bookmarks
 
         RtfTableCellPtr oNewCell( new RtfTableCell() );
 
-        OOX::Logic::CTc *ooxCell = NULL;
+        OOX::Logic::CTc *ooxCell = nullptr;
 
         if (nCurCell < (int)m_ooxRowTable->m_arrItems.size())
         {
@@ -280,7 +295,7 @@ OOXTableCellReader::OOXTableCellReader(OOX::Logic::CTc *ooxTableCell, OOX::Logic
 }
 bool OOXTableCellReader::Parse( ReaderParameter oParam ,RtfTableCell& oOutputCell,  CcnfStyle oConditionalTableStyle, int nCurCell, int nCellCount, int nCurRow, int nRowCount )
 {
-    if (m_ooxTableCell == NULL) return false;
+    if (m_ooxTableCell == nullptr) return false;
 
     if( m_ooxTableCell->m_pTableCellProperties )
     {
@@ -290,7 +305,7 @@ bool OOXTableCellReader::Parse( ReaderParameter oParam ,RtfTableCell& oOutputCel
     else
     {
         RtfTableStylePtr oResultStyle = oConditionalTableStyle.ApplyTableStyle( oParam.poTableStyle );
-        if( NULL != oResultStyle )
+        if( nullptr != oResultStyle )
             oOutputCell.m_oProperty.Merge( oResultStyle->m_oCellProp );
         oConditionalTableStyle.ApplyTableStyleToCellBorder( oParam.poTableStyle, oOutputCell.m_oProperty, nCurCell, nCellCount, nCurRow, nRowCount );
     }

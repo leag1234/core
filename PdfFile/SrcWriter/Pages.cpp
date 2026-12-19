@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "Objects.h"
 #include "Pages.h"
@@ -195,8 +210,8 @@ namespace PdfWriter
 	}
 	CPageTree::CPageTree()
 	{
-		m_pPages = NULL;
-		m_pCount = NULL;
+		m_pPages = nullptr;
+		m_pCount = nullptr;
 	}
 	void CPageTree::Fix()
 	{
@@ -242,7 +257,7 @@ namespace PdfWriter
 		CObjectBase* pObj = GetFromPageTree(nPageIndex, nI);
 		if (pObj && pObj->GetType() == object_type_DICT && ((CDictObject*)pObj)->GetDictType() == dict_type_PAGE)
 			return (CPage*)pObj;
-		return NULL;
+		return nullptr;
 	}
 	CObjectBase* CPageTree::RemovePage(int nPageIndex)
 	{
@@ -293,7 +308,7 @@ namespace PdfWriter
 		for (int i = 0, count = m_pPages->GetCount(); i < count; ++i)
 		{
 			CObjectBase* pObj = m_pPages->Get(i);
-			CObjectBase* pRes = NULL;
+			CObjectBase* pRes = nullptr;
 			if (pObj->GetType() == object_type_DICT && ((CDictObject*)pObj)->GetDictType() == dict_type_PAGES)
 				pRes = ((CPageTree*)pObj)->GetFromPageTree(nPageIndex, nI, bRemove, bInsert, pPage);
 			else
@@ -327,7 +342,7 @@ namespace PdfWriter
 				return pRes;
 			}
 		}
-		return NULL;
+		return nullptr;
 	}
 	bool CPageTree::Join(CPageTree* pPageTree)
 	{
@@ -474,7 +489,7 @@ namespace PdfWriter
 			}
 		}
 
-		m_pStream = NULL;
+		m_pStream = nullptr;
 	}
 	CPage::CPage(CXref* pXref, CPageTree* pParent, CDocument* pDocument)
 	{
@@ -494,7 +509,7 @@ namespace PdfWriter
 	}
 	CPage::~CPage()
 	{
-		CGrState* pGrState = m_pGrState, *pPrev = NULL;
+		CGrState* pGrState = m_pGrState, *pPrev = nullptr;
 		while (pGrState)		
 		{
 			pPrev = m_pGrState->GetPrev();
@@ -506,12 +521,12 @@ namespace PdfWriter
 	{
 		m_pDocument = pDocument;
 		m_eGrMode   = grmode_PAGE;
-		m_pGrState  = new CGrState(NULL);
+		m_pGrState  = new CGrState(nullptr);
 
-		m_pFont             = NULL;
-		m_pShadings         = NULL;
+		m_pFont             = nullptr;
+		m_pShadings         = nullptr;
 		m_unShadingsCount   = 0;
-		m_pPatterns         = NULL;
+		m_pPatterns         = nullptr;
 		m_unPatternsCount   = 0;
 		m_eType             = fontUnknownType;
 	}
@@ -585,7 +600,7 @@ namespace PdfWriter
 		// If the Resources object is null, then find Resources from the parent object recursively
 		if (!pObject)
 		{
-			CPageTree* pPageTree = NULL;
+			CPageTree* pPageTree = nullptr;
 			CObjectBase* pObj = Get("Parent");
 			if (pObj->GetType() == object_type_DICT)
 				pPageTree = (CPageTree*)pObj;
@@ -1277,7 +1292,7 @@ namespace PdfWriter
 		if (fontCIDType0 == eType || fontCIDType0C == eType || fontCIDType0COT == eType || fontCIDType2 == eType || fontCIDType2OT == eType)
 		{
 			m_pStream->WriteChar('<');
-			m_pStream->WriteBinary(sText, unLen, NULL);
+			m_pStream->WriteBinary(sText, unLen, nullptr);
 			m_pStream->WriteChar('>');
 		}
 		else
@@ -1287,7 +1302,7 @@ namespace PdfWriter
 			for (int i = 0; i < unLen; ++i)
 				sText2[i] = sText[i * 2 + 1];
 			m_pStream->WriteChar('<');
-			m_pStream->WriteBinary(sText2, unLen, NULL);
+			m_pStream->WriteBinary(sText2, unLen, nullptr);
 			m_pStream->WriteChar('>');
 			RELEASEARRAYOBJECTS(sText2);
 		}
@@ -1349,7 +1364,7 @@ namespace PdfWriter
 		}
 		else
 		{
-			CTextWord* pWord = NULL;
+			CTextWord* pWord = nullptr;
 			double dShift = 0;
 			m_pStream->WriteChar('[');
 			for (int nIndex = 0; nIndex < nCount; nIndex++)
@@ -1530,11 +1545,11 @@ namespace PdfWriter
 		{
 			CDictObject* pResources = GetResourcesItem();
 			if (!pResources)
-				return NULL;
+				return nullptr;
 
 			m_pShadings = new CDictObject();
 			if (!m_pShadings)
-				return NULL;
+				return nullptr;
 
 			pResources->Add("Shading", m_pShadings);
 		}
@@ -1569,11 +1584,11 @@ namespace PdfWriter
 		{
 			CDictObject* pResources = GetResourcesItem();
 			if (!pResources)
-				return NULL;
+				return nullptr;
 
 			m_pPatterns = new CDictObject();
 			if (!m_pPatterns)
-				return NULL;
+				return nullptr;
 
 			pResources->Add("Pattern", m_pPatterns);
 		}
@@ -1693,7 +1708,7 @@ namespace PdfWriter
 
 		m_pStream->WriteEscapeName(sName.c_str());
 		m_pStream->WriteChar(' ');
-		m_pStream->Write(pBDC, NULL);
+		m_pStream->Write(pBDC, nullptr);
 		m_pStream->WriteStr(" BDC\012");
 	}
 	void CPage::EndMarkedContent()

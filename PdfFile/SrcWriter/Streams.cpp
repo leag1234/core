@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "Streams.h"
 #include "Utils.h"
@@ -29,6 +44,8 @@
 //#include "FastStringToDouble.h"
 
 #include <sstream>
+#include <climits>
+#include <new>
 
 #include "../../OfficeUtils/src/OfficeUtils.h"
 #include "../../UnicodeConverter/UnicodeConverter.h"
@@ -324,7 +341,7 @@ namespace PdfWriter
 		}
 
 		BYTE* sTxt = const_cast<BYTE*>(sText);
-		unsigned short* pUtf16Data = NULL;
+		unsigned short* pUtf16Data = nullptr;
 
 		WriteChar('(');
 
@@ -378,11 +395,11 @@ namespace PdfWriter
     {
         char sBuf[TEXT_DEFAULT_LEN];
 
-        BYTE* pBuf = NULL;
+        BYTE* pBuf = nullptr;
         bool bDelete = false;
         unsigned int nIndex = 0;
 
-        const BYTE* pBuffer = NULL;
+        const BYTE* pBuffer = nullptr;
         if (pEncrypt)
         {
             pBuf = new BYTE[unLen + 16 + 16]; // iv + padding
@@ -416,7 +433,7 @@ namespace PdfWriter
         BYTE inbuf[STREAM_BUF_SIZ];
         BYTE otbuf[DEFLATE_BUF_SIZ];
 
-        BYTE *otbuf_all = NULL;
+        BYTE *otbuf_all = nullptr;
 
         // initialize input stream
         pStream->Seek(0, SeekSet);
@@ -583,7 +600,7 @@ namespace PdfWriter
 
 			WriteChar('<');
 
-			BYTE* pNewBinary = NULL;
+			BYTE* pNewBinary = nullptr;
 			if (pString->IsUTF16())
 			{
 				std::string sUtf8((char*)pBinary, unLen);
@@ -646,7 +663,7 @@ namespace PdfWriter
 
 		// EncryptDict doesn't need to be encrypted
 		if (dict_type_ENCRYPT == pDict->GetDictType())
-			pEncrypt = NULL;
+			pEncrypt = nullptr;
 
 		// Adding a Filter entry
 		if (pDict->GetStream())
@@ -727,7 +744,7 @@ namespace PdfWriter
 				WriteStr("\012stream\015\012");
 				
 				unsigned int unStartSize = Tell();
-				WriteStream(pStream, pDict->GetFilter(), pDict->GetDictType() == dict_type_STREAM ? NULL : pEncrypt);
+				WriteStream(pStream, pDict->GetFilter(), pDict->GetDictType() == dict_type_STREAM ? nullptr : pEncrypt);
 				pLength->Set(Tell() - unStartSize);
 
 				WriteStr("\012endstream");
@@ -751,16 +768,16 @@ namespace PdfWriter
 		m_bFree       = true;
 		m_unSize      = 0;
 		m_nBufferSize = 0;
-		m_pBuffer     = NULL;
-		m_pCur        = NULL;
+		m_pBuffer     = nullptr;
+		m_pCur        = nullptr;
 	}
 	CMemoryStream::CMemoryStream(unsigned int unBufferSize)
 	{
 		m_bFree       = true;
 		m_unSize      = 0;
 		m_nBufferSize = 0;
-		m_pBuffer     = NULL;
-		m_pCur        = NULL;
+		m_pBuffer     = nullptr;
+		m_pCur        = nullptr;
 
 		Shrink(unBufferSize);
 	}
@@ -781,8 +798,8 @@ namespace PdfWriter
 		}
 
 		m_nBufferSize = 0;
-		m_pBuffer     = NULL;
-		m_pCur        = NULL;
+		m_pBuffer     = nullptr;
+		m_pCur        = nullptr;
 		m_unSize      = 0;
 	}
 	bool         CMemoryStream::IsEof()
@@ -836,8 +853,8 @@ namespace PdfWriter
 		}
 
 		m_nBufferSize = 0;
-		m_pBuffer     = NULL;
-		m_pCur        = NULL;
+		m_pBuffer     = nullptr;
+		m_pCur        = nullptr;
 		m_unSize      = 0;
 	}
 	unsigned int CMemoryStream::Size()
@@ -860,8 +877,8 @@ namespace PdfWriter
 	void CMemoryStream::ClearWithoutAttack()
 	{
 		m_nBufferSize = 0;
-		m_pBuffer     = NULL;
-		m_pCur        = NULL;
+		m_pBuffer     = nullptr;
+		m_pCur        = nullptr;
 		m_unSize      = 0;
 	}
 	void         CMemoryStream::Shrink(unsigned int unSize)
@@ -877,7 +894,13 @@ namespace PdfWriter
 			//m_pCur = m_pBuffer + lPos;
 			//m_nBufferSize = m_nBufferSize + unSize;
 
-			m_pBuffer = (BYTE*)realloc(m_pBuffer, m_nBufferSize + unSize);
+			// m_nBufferSize is an int. realloc returns NULL when it fails: stop instead of writing through it
+			if (unSize > (unsigned int)(INT_MAX - m_nBufferSize))
+				throw std::bad_alloc();
+			BYTE* pNewBuffer = (BYTE*)realloc(m_pBuffer, m_nBufferSize + unSize);
+			if (!pNewBuffer)
+				throw std::bad_alloc();
+			m_pBuffer = pNewBuffer;
 			m_pCur = m_pBuffer + lPos;
 			m_nBufferSize = m_nBufferSize + unSize;
 		}
@@ -887,7 +910,11 @@ namespace PdfWriter
 			//m_pCur = m_pBuffer;
 			//m_nBufferSize = unSize;
 
+			if (unSize > (unsigned int)INT_MAX)
+				throw std::bad_alloc();
 			m_pBuffer = (BYTE*)malloc(unSize);
+			if (!m_pBuffer)
+				throw std::bad_alloc();
 			m_pCur = m_pBuffer;
 			m_nBufferSize = unSize;
 		}

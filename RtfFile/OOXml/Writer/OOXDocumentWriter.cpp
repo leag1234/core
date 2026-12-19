@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "OOXDocumentWriter.h"
 #include "OOXRelsWriter.h"
@@ -35,7 +50,7 @@
 
 OOXDocumentWriter::OOXDocumentWriter( OOXWriter& oWriter,RtfDocument& oDocument ): m_oWriter(oWriter), m_oDocument(oDocument)
 {
-	m_oFileWriter = NULL;
+	m_oFileWriter = nullptr;
 	m_bFirst = true;
 }
 OOXDocumentWriter::~OOXDocumentWriter()
@@ -110,25 +125,25 @@ std::wstring OOXDocumentWriter::CreateXmlEnd( )
 	OOXEndnoteWriter*	poEndnoteWriter		= static_cast<OOXEndnoteWriter*>( m_oWriter.m_poEndnoteWriter );
 	OOXFootnoteWriter*	poFootnoteWriter	= static_cast<OOXFootnoteWriter*>( m_oWriter.m_poFootnoteWriter );
 	
-	if( NULL != m_oDocument.m_oFootnoteCon )
+	if( nullptr != m_oDocument.m_oFootnoteCon )
 	{
 		oNewParam.poRels = poFootnoteWriter->m_oRelsWriter.get();
 		oNewParam.nType = RENDER_TO_OOX_PARAM_UNKNOWN;
 		poFootnoteWriter->AddFootnoteBegin( L"continuationSeparator", 1, m_oDocument.m_oFootnoteCon->RenderToOOX( oNewParam ) );
 	}
-	if( NULL != m_oDocument.m_oFootnoteSep )
+	if( nullptr != m_oDocument.m_oFootnoteSep )
 	{
 		oNewParam.poRels = poFootnoteWriter->m_oRelsWriter.get();
 		oNewParam.nType = RENDER_TO_OOX_PARAM_UNKNOWN;
 		poFootnoteWriter->AddFootnoteBegin( L"separator", 0, m_oDocument.m_oFootnoteSep->RenderToOOX(oNewParam) );
 	}
-	if( NULL != m_oDocument.m_oEndnoteCon )
+	if( nullptr != m_oDocument.m_oEndnoteCon )
 	{
 		oNewParam.poRels = poEndnoteWriter->m_oRelsWriter.get();
 		oNewParam.nType = RENDER_TO_OOX_PARAM_UNKNOWN;
 		poEndnoteWriter->AddEndnoteBegin( L"continuationSeparator", 1, m_oDocument.m_oEndnoteSep->RenderToOOX(oNewParam) );
 	}
-	if( NULL != m_oDocument.m_oEndnoteSep )
+	if( nullptr != m_oDocument.m_oEndnoteSep )
 	{
 		oNewParam.poRels = poEndnoteWriter->m_oRelsWriter.get();
 		oNewParam.nType = RENDER_TO_OOX_PARAM_UNKNOWN;
@@ -167,16 +182,16 @@ std::wstring OOXDocumentWriter::CreateXmlEnd( )
 	std::wstring sTempParaDef = m_oDocument.m_oDefaultParagraphProp.RenderToOOX(oNewParam);
 	std::wstring sTempCharDef = m_oDocument.m_oDefaultCharProp.RenderToOOX(oNewParam);
 	
-	if( false == sTempParaDef.empty() || false == sTempCharDef.empty() )
+	if( !sTempParaDef.empty() || !sTempCharDef.empty() )
 	{
 		sStyles += L"<w:docDefaults>";
-		if( false == sTempCharDef.empty() )
+		if( !sTempCharDef.empty() )
 		{
 			sStyles += L"<w:rPrDefault><w:rPr>";
 			sStyles += sTempCharDef ;
 			sStyles += L"</w:rPr></w:rPrDefault>";
 		}	
-		if( false == sTempParaDef.empty() )
+		if( !sTempParaDef.empty() )
 		{
 			sStyles += L"<w:pPrDefault><w:pPr>";
 			sStyles +=  sTempParaDef;
@@ -189,13 +204,13 @@ std::wstring OOXDocumentWriter::CreateXmlEnd( )
 	poStylesWriter->AddContent(sStyles);
 
 	//core.xml
-	oNewParam.poRels	= NULL;
+	oNewParam.poRels	= nullptr;
 	oNewParam.nType		= RENDER_TO_OOX_PARAM_CORE;
 	oNewParam.poWriter	= m_oWriter.m_poDocPropsCore;
 	m_oDocument.m_oInformation.RenderToOOX(oNewParam);
 
 	//app.xml
-	oNewParam.poRels	= NULL;
+	oNewParam.poRels	= nullptr;
 	oNewParam.nType		= RENDER_TO_OOX_PARAM_APP;
 	oNewParam.poWriter	= m_oWriter.m_poDocPropsApp;
 	m_oDocument.m_oInformation.RenderToOOX(oNewParam);
@@ -289,12 +304,11 @@ bool OOXDocumentWriter::SaveBySection()
 					}
 					else
 					{
-						size_t nFindPPr, nFindP, nFindPictStart, nFindPictEnd, pos = sXml.size();
+						size_t nFindPPr, nFindP, nFindPictStart, pos = sXml.size();
 
 						do
 						{
 							nFindPictStart = sXml.rfind(L"<w:pict>", pos);
-							nFindPictEnd = sXml.rfind(L"/w:pict>", pos);
 							nFindPPr = sXml.rfind(L"</w:pPr>", pos);
 							nFindP = sXml.rfind(L"<w:p>", pos);
 
@@ -340,7 +354,7 @@ bool OOXDocumentWriter::SaveBySection()
 }
 bool OOXDocumentWriter::SaveByItem()
 {
-	if( true == m_bFirst )
+	if( m_bFirst )
 		m_bFirst = false;
 	else
 	{
@@ -380,7 +394,6 @@ bool OOXDocumentWriter::SaveByItem()
 				}
 				else
 				{
-					size_t Find = sXml.rfind( L"<w:p>" );
 					if( std::wstring::npos != nFind )
 						sXml.insert( nFind + 5, L"<w:pPr>" + sectPr + L"</w:pPr>" );
 				}

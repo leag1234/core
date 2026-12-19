@@ -1,29 +1,45 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include <iostream>
+#include <map>
 
 #include "../../Common/logging.h"
 #include <xml/simple_xml_writer.h>
@@ -61,6 +77,129 @@ std::wstring delete_apostroph_in_name(std::wstring value)
 		return value.substr(1,value.length()-2);
 	}
 	return value;
+}
+
+namespace {
+
+const wchar_t css_spaces[] = L" \t\n\r\f";
+
+bool is_css_space(wchar_t c)
+{
+	return c == L' ' || c == L'\t' || c == L'\n' || c == L'\r' || c == L'\f';
+}
+
+int hex_digit(wchar_t c)
+{
+	if (c >= L'0' && c <= L'9')
+		return c - L'0';
+	if (c >= L'a' && c <= L'f')
+		return c - L'a' + 10;
+	if (c >= L'A' && c <= L'F')
+		return c - L'A' + 10;
+	return -1;
+}
+
+// Reads the CSS escape whose backslash is at value[pos], appends the escaped character to name and
+// returns the position behind the escape: "\'" is a quote, "\," a comma, "\E9 " is U+00E9 (up to six
+// hex digits, one space after them belongs to the escape), and a backslash before a line break or at
+// the end of the value adds nothing.
+size_t read_css_escape(const std::wstring & value, size_t pos, std::wstring & name)
+{
+	++pos;
+	if (pos >= value.size())
+		return pos;
+	if (value[pos] == L'\r' && pos + 1 < value.size() && value[pos + 1] == L'\n')
+		return pos + 2;
+	if (value[pos] == L'\n' || value[pos] == L'\r' || value[pos] == L'\f')
+		return pos + 1;
+	if (hex_digit(value[pos]) < 0)
+	{
+		name += value[pos];
+		return pos + 1;
+	}
+
+	unsigned int code = 0;
+	for (int digits = 0; digits < 6 && pos < value.size() && hex_digit(value[pos]) >= 0; ++digits, ++pos)
+		code = code * 16 + hex_digit(value[pos]);
+	if (pos < value.size() && is_css_space(value[pos]))
+		++pos;
+
+	if (code == 0 || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF))
+		code = 0xFFFD;
+	if (sizeof(wchar_t) == 2 && code > 0xFFFF)
+	{
+		code -= 0x10000;
+		name += static_cast<wchar_t>(0xD800 + (code >> 10));
+		name += static_cast<wchar_t>(0xDC00 + (code & 0x3FF));
+	}
+	else
+		name += static_cast<wchar_t>(code);
+	return pos;
+}
+
+// fo:font-family holds a CSS font family list, for example "'Liberation Sans Narrow', sans-serif":
+// names with spaces or commas are quoted, and quotes, commas and other characters can be escaped with
+// a backslash. OOXML takes one font name, without quotes, so keep the first family, unquoted and
+// unescaped.
+void first_font_family(_CP_OPT(std::wstring) & family)
+{
+	if (!family)
+		return;
+
+	const std::wstring & value = *family;
+	size_t pos = value.find_first_not_of(css_spaces);
+	if (pos == std::wstring::npos)
+		return;
+
+	std::wstring name;
+	const wchar_t quote = value[pos];
+	if (quote == L'\'' || quote == L'"')
+	{
+		// LibreOffice writes a name like Joe's Font as 'Joe's Font', without escaping the apostrophe,
+		// so a quote ends the name only where the value ends or the next family follows behind it.
+		// An unterminated quote runs to the end of the value.
+		for (++pos; pos < value.size();)
+		{
+			if (value[pos] == L'\\')
+			{
+				pos = read_css_escape(value, pos, name);
+				continue;
+			}
+			if (value[pos] == quote)
+			{
+				const size_t next = value.find_first_not_of(css_spaces, pos + 1);
+				if (next == std::wstring::npos || value[next] == L',')
+					break;
+			}
+			name += value[pos++];
+		}
+	}
+	else
+	{
+		// An unquoted name runs to the next comma; the spaces between its words become one space.
+		bool space = false;
+		while (pos < value.size() && value[pos] != L',')
+		{
+			if (is_css_space(value[pos]))
+			{
+				space = true;
+				++pos;
+				continue;
+			}
+			if (space && !name.empty())
+				name += L' ';
+			space = false;
+
+			if (value[pos] == L'\\')
+				pos = read_css_escape(value, pos, name);
+			else
+				name += value[pos++];
+		}
+	}
+	if (!name.empty())
+		family = name;
+}
+
 }
 
 void text_format_properties::add_attributes( const xml::attributes_wc_ptr & Attributes )
@@ -143,6 +282,8 @@ void text_format_properties::add_attributes( const xml::attributes_wc_ptr & Attr
 
     CP_APPLY_ATTR(L"text:display",						text_display_);
     CP_APPLY_ATTR(L"text:condition",					text_condition_);
+
+    first_font_family(fo_font_family_);
 }
 
 
@@ -158,38 +299,53 @@ int text_format_properties::process_font_size(const _CP_OPT(font_size) & FontSiz
     return 0;
 }
 
-double text_format_properties::process_font_size_impl(const _CP_OPT(font_size) & FontSize, const style_instance * currnetStyle, bool Complex, double Mul)
+double text_format_properties::process_font_size_impl(const _CP_OPT(font_size)& FontSize, const style_instance* currentStyle, bool Complex, double Mul)
 {
-    font_size usedFontSize = (!FontSize) ? font_size(percent(100)) : *FontSize;
+	font_size usedFontSize = (!FontSize) ? font_size(percent(100)) : *FontSize;
 
-    if (usedFontSize.get_type() == font_size::Length)
-    {
+	if (usedFontSize.get_type() == font_size::Length)
+	{
 		const double w_val = 2.0 * Mul * usedFontSize.get_length().get_value_unit(length::pt);
-        return w_val;
-    } 
-    else if (usedFontSize.get_type() == font_size::Percent)
-    {
-        if (currnetStyle)
-        {
-            const style_instance * parentStyle = currnetStyle->parent();
-            if (!parentStyle)
-            {
-                if (currnetStyle->container())
-                    parentStyle = currnetStyle->container()->style_default_by_type(style_family::Paragraph);
-            }
-            else
-            {
-                if (const style_text_properties * textProp = parentStyle->content()->get_style_text_properties())
-                {
-                    return process_font_size_impl(textProp->content_.fo_font_size_, parentStyle, Complex, Mul * usedFontSize.get_percent().get_value() / 100.0);
-                }
-            }
-        }
-    }
-    else
-    {
-        //_CP_LOG << L"[docx_convert] convert font_size error (" << FontSize << ")\n";
-    }
+		return w_val;
+	}
+	else if (usedFontSize.get_type() == font_size::Percent)
+	{
+		std::map<std::wstring, int> usedStyles;
+
+		Mul *= usedFontSize.get_percent().get_value() / 100.0;
+
+		while (currentStyle)
+		{
+			std::wstring style_name = currentStyle->name();
+			if (usedStyles.find(style_name) != usedStyles.end())
+				break;
+			usedStyles.insert(std::make_pair(style_name, 0));
+
+			const style_instance* parentStyle = currentStyle->parent();
+			if (!parentStyle)
+			{
+				if (currentStyle->container())
+					parentStyle = currentStyle->container()->style_default_by_type(style_family::Paragraph);
+				if (!parentStyle)
+					break;
+			}
+
+			const style_content* content = parentStyle->content();
+			const style_text_properties* textProp = content ? content->get_style_text_properties() : NULL;
+			if (textProp && textProp->content_.fo_font_size_)
+			{
+				const font_size& parentFontSize = *textProp->content_.fo_font_size_;
+				if (parentFontSize.get_type() == font_size::Length)
+				{
+					const double w_val = 2.0 * Mul * parentFontSize.get_length().get_value_unit(length::pt);
+					return w_val;
+				}
+				else if (parentFontSize.get_type() == font_size::Percent)
+					Mul *= parentFontSize.get_percent().get_value() / 100.0;
+			}
+			currentStyle = parentStyle;
+		}
+	}
 
     return -1.0;
 }
@@ -724,7 +880,7 @@ void text_format_properties::docx_serialize(std::wostream & _rPr, fonts_containe
 				underline = L"single";
 				break;
 			case line_type::Double:
-				underline = L"dbl";
+				underline = L"double";
 				break;
 			}
 		}
@@ -771,9 +927,9 @@ void text_format_properties::docx_serialize(std::wostream & _rPr, fonts_containe
 				if (underlineBold)
 					underline = L"wavyHeavy"; 
 				else if (style_text_underline_type_.get_value_or( line_type(line_type::Single) ).get_type() == line_type::Double)
-					underline = L"wavyDbl"; 
+					underline = L"wavyDouble";
 				else
-					underline = L"wavy"; 
+					underline = L"wave";
 				break;
 			}
 		}
@@ -1169,7 +1325,7 @@ void text_format_properties::docx_convert(oox::docx_conversion_context & Context
                 underline = L"single";
                 break;
             case line_type::Double:
-                underline = L"dbl";
+                underline = L"double";
                 break;
             }
         }
@@ -1216,9 +1372,9 @@ void text_format_properties::docx_convert(oox::docx_conversion_context & Context
                 if (underlineBold)
                     underline = L"wavyHeavy"; 
                 else if (style_text_underline_type_.get_value_or( line_type(line_type::Single) ).get_type() == line_type::Double)
-                    underline = L"wavyDbl"; 
+                    underline = L"wavyDouble";
                 else
-                    underline = L"wavy"; 
+                    underline = L"wave";
                 break;
             }
         }

@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "PdfAnnot.h"
@@ -59,7 +74,7 @@ double ArrGetNum(Object* pArr, int nI)
 }
 TextString* getFullFieldName(Object* oField)
 {
-	TextString* sResName = NULL;
+	TextString* sResName = nullptr;
 
 	if (!oField || !oField->isDict())
 		return sResName;
@@ -100,12 +115,12 @@ TextString* getFullFieldName(Object* oField)
 CActionGoTo* getGoTo(PDFDoc* pdfDoc, LinkAction* oAct)
 {
 	if (!oAct || oAct->getKind() != actionGoTo)
-		return NULL;
+		return nullptr;
 
 	GString* str = ((LinkGoTo*)oAct)->getNamedDest();
 	LinkDest* pLinkDest = str ? pdfDoc->findDest(str) : ((LinkGoTo*)oAct)->getDest();
 	if (!pLinkDest)
-		return NULL;
+		return nullptr;
 	CActionGoTo* ppRes = new CActionGoTo();
 	if (pLinkDest->isPageRef())
 	{
@@ -172,7 +187,7 @@ CAction* getDest(PDFDoc* pdfDoc, Object* oDest)
 {
 	LinkAction* oAct = LinkAction::parseDest(oDest);
 	if (!oAct)
-		return NULL;
+		return nullptr;
 
 	CAction* pRes = getGoTo(pdfDoc, oAct);
 
@@ -189,9 +204,9 @@ CAction* getAction(PDFDoc* pdfDoc, Object* oAction)
 
 	LinkAction* oAct = LinkAction::parseAction(oAction);
 	if (!oAct)
-		return NULL;
+		return nullptr;
 
-	CAction* pRes = NULL;
+	CAction* pRes = nullptr;
 	LinkActionKind kind = oAct->getKind();
 	switch (kind)
 	{
@@ -265,7 +280,7 @@ CAction* getAction(PDFDoc* pdfDoc, Object* oAction)
 		oHideObj->copy(&oHide);
 		do
 		{
-			TextString* s = NULL;
+			TextString* s = nullptr;
 			if (oHideObj->isArray())
 			{
 				oHide.free();
@@ -306,7 +321,7 @@ CAction* getAction(PDFDoc* pdfDoc, Object* oAction)
 				{
 					Object oField;
 					oObj.arrayGet(j, &oField);
-					TextString* s = NULL;
+					TextString* s = nullptr;
 					if (oField.isString())
 						s = new TextString(oField.getString());
 					else if (oField.isDict())
@@ -329,7 +344,7 @@ CAction* getAction(PDFDoc* pdfDoc, Object* oAction)
 	}
 
 	if (pRes)
-		pRes->pNext = NULL;
+		pRes->pNext = nullptr;
 
 	Object oNextAction;
 	if (pRes && oAction->dictLookup("Next", &oNextAction)->isDict())
@@ -346,7 +361,7 @@ std::string getValue(Object* oV, bool bArray = true)
 		sRes = oV->getName();
 	else if (oV->isString() || oV->isDict() || oV->isArray())
 	{
-		TextString* s = NULL;
+		TextString* s = nullptr;
 		if (oV->isString())
 			s = new TextString(oV->getString());
 		else if (oV->isDict())
@@ -1169,8 +1184,8 @@ CAnnotPopup::CAnnotPopup(PDFDoc* pdfDoc, Object* oAnnotRef, int nPageIndex, int 
 CAnnotLink::CAnnotLink(PDFDoc* pdfDoc, Object* oAnnotRef, int nPageIndex, int nStartRefID) : CAnnot(pdfDoc, oAnnotRef, nPageIndex, nStartRefID)
 {
 	m_unFlags = 0;
-	m_pAction = NULL;
-	m_pPA = NULL;
+	m_pAction = nullptr;
+	m_pPA = nullptr;
 
 	Object oAnnot, oObj, oObj2;
 	XRef* pXref = pdfDoc->getXRef();
@@ -1791,7 +1806,7 @@ CAnnotCaret::CAnnotCaret(PDFDoc* pdfDoc, Object* oAnnotRef, int nPageIndex, int 
 
 CAnnotFileAttachment::CAnnotFileAttachment(PDFDoc* pdfDoc, Object* oAnnotRef, int nPageIndex, int nStartRefID) : CAnnotMarkup(pdfDoc, oAnnotRef, nPageIndex, nStartRefID)
 {
-	m_pEF = NULL;
+	m_pEF = nullptr;
 
 	Object oAnnot, oObj, oObj2;
 	XRef* pXref = pdfDoc->getXRef();
@@ -2245,7 +2260,7 @@ CAnnots::CAnnots(PDFDoc* pdfDoc, NSFonts::IFontManager* pFontManager, CPdfFontLi
 		oParentRefObj.free();
 		oField.free(); oFieldRef.free();
 
-		CAnnotWidget* pAnnot = NULL;
+		CAnnotWidget* pAnnot = nullptr;
 		AcroFormFieldType oType = pField->getAcroFormFieldType();
 		switch (oType)
 		{
@@ -2838,7 +2853,7 @@ void CAnnotMarkup::SetFont(PDFDoc* pdfDoc, Object* oAnnotRef, NSFonts::IFontMana
 
 CAnnot::CAnnot(PDFDoc* pdfDoc, AcroFormField* pField, int nStartRefID)
 {
-	m_pBorder = NULL;
+	m_pBorder = nullptr;
 	m_unAnnotFlag = 0;
 	m_unAFlags = 0;
 	m_unFlags = 0;
@@ -2924,7 +2939,7 @@ CAnnot::CAnnot(PDFDoc* pdfDoc, AcroFormField* pField, int nStartRefID)
 	oObj.free();
 
 	// 4 - Borders and Dash Pattern - Border/BS
-	m_pBorder = NULL;
+	m_pBorder = nullptr;
 	if (pField->fieldLookup("BS", &oObj)->isDict())
 		m_pBorder = getBorder(&oObj, true);
 	else
@@ -2974,7 +2989,7 @@ CAnnot::CAnnot(PDFDoc* pdfDoc, AcroFormField* pField, int nStartRefID)
 }
 CAnnot::CAnnot(PDFDoc* pdfDoc, Object* oAnnotRef, int nPageIndex, int nStartRefID)
 {
-	m_pBorder = NULL;
+	m_pBorder = nullptr;
 	m_unAnnotFlag = 0;
 	m_unAFlags = 0;
 	m_unFlags = 0;
@@ -3065,7 +3080,7 @@ CAnnot::CAnnot(PDFDoc* pdfDoc, Object* oAnnotRef, int nPageIndex, int nStartRefI
 	oObj.free();
 
 	// 4 - Borders and Dash Pattern - Border/BS
-	m_pBorder = NULL;
+	m_pBorder = nullptr;
 	if (oAnnot.dictLookup("BS", &oObj)->isDict())
 		m_pBorder = getBorder(&oObj, true);
 	else
@@ -3140,10 +3155,10 @@ std::string CAnnot::DictLookupString(Object* pObj, const char* sName, int nByte)
 
 CAnnotAP::CAnnotAP(PDFDoc* pdfDoc, NSFonts::IFontManager* pFontManager, CPdfFontList*  pFontList, int nRasterW, int nRasterH, int nBackgroundColor, int nPageIndex, const char* sView, const char* sButtonView, AcroFormField* pField, int nStartRefID)
 {
-	m_gfx = NULL;
-	m_pFrame = NULL;
-	m_pRendererOut = NULL;
-	m_pRenderer = NULL;
+	m_gfx = nullptr;
+	m_pFrame = nullptr;
+	m_pRendererOut = nullptr;
+	m_pRenderer = nullptr;
 	m_dRWScale = 1;
 	m_dRHScale = 1;
 	m_bIsStamp = false;
@@ -3171,10 +3186,10 @@ CAnnotAP::CAnnotAP(PDFDoc* pdfDoc, NSFonts::IFontManager* pFontManager, CPdfFont
 }
 CAnnotAP::CAnnotAP(PDFDoc* pdfDoc, NSFonts::IFontManager* pFontManager, CPdfFontList*  pFontList, int nRasterW, int nRasterH, int nBackgroundColor, int nPageIndex, const char* sView, Object* oAnnotRef, int nStartRefID)
 {
-	m_gfx = NULL;
-	m_pFrame = NULL;
-	m_pRendererOut = NULL;
-	m_pRenderer = NULL;
+	m_gfx = nullptr;
+	m_pFrame = nullptr;
+	m_pRendererOut = nullptr;
+	m_pRenderer = nullptr;
 	m_dRWScale = 1;
 	m_dRHScale = 1;
 
@@ -3216,6 +3231,9 @@ void CAnnotAP::Clear()
 void CAnnotAP::Init(PDFDoc* pdfDoc, NSFonts::IFontManager* pFontManager, CPdfFontList*  pFontList, int nRasterW, int nRasterH, int nBackgroundColor, int nPageIndex)
 {
 	Page* pPage = pdfDoc->getCatalog()->getPage(nPageIndex);
+	if (!pPage)
+		return;
+
 	PDFRectangle* pCropBox = pPage->getCropBox();
 	m_dCropX = pCropBox->x1;
 	m_dCropY = pCropBox->y1;
@@ -3235,12 +3253,16 @@ void CAnnotAP::Init(PDFDoc* pdfDoc, NSFonts::IFontManager* pFontManager, CPdfFon
 	m_nWidth  += 2;
 	m_nHeight += 2;
 
-	// Drawing on a transparent canvas with a specified background color
-	BYTE* pBgraData = new BYTE[m_nWidth * m_nHeight * 4];
+	if (m_nWidth <= 0 || m_nHeight <= 0)
+		return;
+
+	// Drawing on transparent canvas with specified background color
+	const size_t nPixels = static_cast<size_t>(m_nWidth) * static_cast<size_t>(m_nHeight);
+	const size_t nBufSize = 4 * nPixels;
+	BYTE* pBgraData = new BYTE[nBufSize];
 	unsigned int nColor = (unsigned int)nBackgroundColor;
-	unsigned int nSize = (unsigned int)(m_nWidth * m_nHeight);
 	unsigned int* pTemp = (unsigned int*)pBgraData;
-	for (unsigned int i = 0; i < nSize; ++i)
+	for (unsigned int i = 0; i < nPixels; ++i)
 		*pTemp++ = nColor;
 
 	m_pFrame = new CBgraFrame();
@@ -3269,7 +3291,7 @@ void CAnnotAP::Init(PDFDoc* pdfDoc, NSFonts::IFontManager* pFontManager, CPdfFon
 	pPage->makeBox(72.0, 72.0, 0, gFalse, m_pRendererOut->upsideDown(), -1, -1, -1, -1, &box, &crop);
 	PDFRectangle* cropBox = pPage->getCropBox();
 
-	m_gfx = new Gfx(pdfDoc, m_pRendererOut, nPageIndex, pPage->getAttrs()->getResourceDict(), 72.0, 72.0, &box, crop ? cropBox : (PDFRectangle *)NULL, 0, NULL, NULL);
+	m_gfx = new Gfx(pdfDoc, m_pRendererOut, nPageIndex, pPage->getAttrs()->getResourceDict(), 72.0, 72.0, &box, crop ? cropBox : (PDFRectangle *)nullptr, 0, nullptr, nullptr);
 
 	// Appearance coordinates
 	m_dRx1 = ((m_bIsStamp ? m_dx1S: m_dx1) - m_dCropX) * m_dWScale - 1;
@@ -3428,7 +3450,7 @@ void CAnnotAP::Draw(PDFDoc* pdfDoc, Object* oAP, int nRasterH, int nBackgroundCo
 			CAnnotAPView* pView = new CAnnotAPView();
 			pView->sAPName = arrAPName[j];
 			m_pRenderer->SetCoordTransformOffset(dOffsetX, dOffsetY);
-			DrawAppearance(pdfDoc, nPageIndex, pField, m_gfx, arrAPName[j], NULL);
+			DrawAppearance(pdfDoc, nPageIndex, pField, m_gfx, arrAPName[j], nullptr);
 			WriteAppearance(nBackgroundColor, pView);
 			pView->nBlendMode = GetBlendMode();
 			m_arrAP.push_back(pView);
@@ -3484,7 +3506,10 @@ void CAnnotAP::Draw(PDFDoc* pdfDoc, Object* oAP, int nRasterH, int nBackgroundCo
 }
 void CAnnotAP::WriteAppearance(unsigned int nColor, CAnnotAPView* pView)
 {
-	BYTE* pSubMatrix = new BYTE[m_nWidth * m_nHeight * 4];
+	const size_t nBufSize = 4 * static_cast<size_t>(m_nWidth) * static_cast<size_t>(m_nHeight);
+	BYTE* pSubMatrix = new(std::nothrow) BYTE[nBufSize];
+	if (!pSubMatrix)
+		return;
 	int p = 0;
 	unsigned int* pTemp = (unsigned int*)m_pFrame->get_Data();
 	unsigned int* pSubTemp = (unsigned int*)pSubMatrix;

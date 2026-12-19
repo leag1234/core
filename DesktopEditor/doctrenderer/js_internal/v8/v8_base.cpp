@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "v8_base.h"
 
 v8::Local<v8::String> CreateV8String(v8::Isolate* i, const char* str, const int& len)
@@ -24,7 +29,7 @@ namespace NSJSBase
 	public:
 		CCacheDataScript(const std::wstring& sPath)
 		{
-			Data = NULL;
+			Data = nullptr;
 			Length = 0;
 
 			Path = sPath;
@@ -66,7 +71,7 @@ namespace NSJSBase
 			if (NSFile::CFileBinary::Exists(Path))
 			{
 				// load cache from file
-				BYTE* _data = NULL;
+				BYTE* _data = nullptr;
 				DWORD _data_length = 0;
 				if (NSFile::CFileBinary::ReadAllBytes(Path, &_data, _data_length))
 				{
@@ -155,7 +160,7 @@ namespace NSJSBase
 
 		bool IsInit()
 		{
-			return Data != NULL && Length > 0;
+			return Data != nullptr && Length > 0;
 		}
 	};
 
@@ -203,12 +208,12 @@ namespace NSJSBase
 
 	void CJSContext::Initialize(const std::wstring& snapshotPath)
 	{
-		if (m_internal->m_isolate == NULL)
+		if (m_internal->m_isolate == nullptr)
 		{
 #ifdef V8_SUPPORT_SNAPSHOTS
 			if (!snapshotPath.empty())
 			{
-				BYTE* data = NULL;
+				BYTE* data = nullptr;
 				DWORD dataLength = 0;
 				if (NSFile::CFileBinary::ReadAllBytes(snapshotPath, &data, dataLength))
 				{
@@ -235,33 +240,6 @@ namespace NSJSBase
 		}
 	}
 
-	class WeakHandleVisitor : public v8::PersistentHandleVisitor
-	{
-	private:
-		WeakHandleVisitor() = default;
-
-	public:
-		void VisitPersistentHandle(v8::Persistent<v8::Value>* value, uint16_t class_id) override
-		{
-			if (class_id == CJSEmbedObjectPrivate::kWeakHandleId)
-			{
-				v8::Isolate* isolate = v8::Isolate::GetCurrent();
-				v8::HandleScope scope(isolate);
-				v8::Local<v8::Object> handle = value->Get(isolate).As<v8::Object>();
-				v8::Local<v8::External> field = v8::Local<v8::External>::Cast(handle->GetInternalField(0));
-				CJSEmbedObject* native = static_cast<CJSEmbedObject*>(field->Value());
-				delete native;
-			}
-		}
-
-	public:
-		static WeakHandleVisitor* getInstance()
-		{
-			static WeakHandleVisitor visitor;
-			return &visitor;
-		}
-	};
-
 	void CJSContext::Dispose()
 	{
 #ifdef V8_INSPECTOR
@@ -274,15 +252,16 @@ namespace NSJSBase
 		v8::Isolate* isolate = m_internal->m_isolate;
 		{
 			v8::Isolate::Scope scope(isolate);
-			isolate->VisitHandlesWithClassIds(WeakHandleVisitor::getInstance());
+			v8::HandleScope handle_scope(isolate);
+			CJSEmbedObjectPrivate::DestroyAll(isolate);
 		}
 		isolate->Dispose();
-		m_internal->m_isolate = NULL;
+		m_internal->m_isolate = nullptr;
 	}
 
 	bool CJSContext::isSnapshotUsed()
 	{
-		return m_internal->m_startup_data.data != NULL;
+		return m_internal->m_startup_data.data != nullptr;
 	}
 
 	JSSmart<CJSObject> CJSContext::GetGlobal()
@@ -472,7 +451,14 @@ namespace NSJSBase
 		bool result = false;
 		bool bCompiled = false;
 		// Snapshot creator should be in its own scope, because it handles entering, exiting and disposing the isolate
+#ifdef V8_VERSION_121_PLUS
+		std::unique_ptr<v8::ArrayBuffer::Allocator> allocator(v8::ArrayBuffer::Allocator::NewDefaultAllocator());
+		v8::Isolate::CreateParams createParams;
+		createParams.array_buffer_allocator = allocator.get();
+		v8::SnapshotCreator snapshotCreator(createParams);
+#else
 		v8::SnapshotCreator snapshotCreator;
+#endif
 		v8::Isolate* isolate = snapshotCreator.GetIsolate();
 		{
 			CV8TryCatch try_catch(isolate);
@@ -599,7 +585,7 @@ namespace NSJSBase
 			return "";
 
 		v8::String::Utf8Value data(V8IsolateFirstArg result.ToLocalChecked());
-		return std::string((char*)(*data), data.length());
+		return std::string(*data, data.length());
 	}
 
 	void CJSContext::MoveToThread(ASC_THREAD_ID* id)
@@ -660,9 +646,9 @@ namespace NSJSBase
 	};
 
 	// this function is called when method from embedded object is called
-	void _Call(const v8::FunctionCallbackInfo<v8::Value>& args)
+	void CallWrapper(const v8::FunctionCallbackInfo<v8::Value>& args)
 	{
-		CJSEmbedObject* _this = (CJSEmbedObject*)unwrap_native(args.Holder());
+		CJSEmbedObject* _this = (CJSEmbedObject*)unwrap_native(args.This());
 		CJSFunctionArgumentsV8 _args(&args, 0);
 		JSSmart<CJSValue> funcIndex = js_value(args.Data());
 		CJSEmbedObjectAdapterV8* _adapter = static_cast<CJSEmbedObjectAdapterV8*>(_this->getAdapter());
@@ -670,7 +656,7 @@ namespace NSJSBase
 		js_return(args, ret);
 	}
 
-	v8::Handle<v8::ObjectTemplate> CreateEmbedObjectTemplate(v8::Isolate* isolate, CJSEmbedObject* pNativeObj)
+	v8::Local<v8::ObjectTemplate> CreateEmbedObjectTemplate(v8::Isolate* isolate, CJSEmbedObject* pNativeObj)
 	{
 		v8::EscapableHandleScope handle_scope(isolate);
 		CJSEmbedObjectAdapterV8* pAdapter = static_cast<CJSEmbedObjectAdapterV8*>(pNativeObj->getAdapter());
@@ -683,7 +669,7 @@ namespace NSJSBase
 		for (int i = 0, len = arNames.size(); i < len; ++i)
 		{
 			// associate all methods with corresponding Call() index
-			result->Set(CreateV8String(isolate, arNames[i].c_str()), v8::FunctionTemplate::New(isolate, _Call, v8::Integer::New(isolate, i)));
+			result->Set(CreateV8String(isolate, arNames[i].c_str()), v8::FunctionTemplate::New(isolate, CallWrapper, v8::Integer::New(isolate, i)));
 		}
 
 		return handle_scope.Escape(result);
@@ -702,8 +688,8 @@ namespace NSJSBase
 
 		std::string sName;
 		v8::String::Utf8Value data(V8IsolateFirstArg args[0]);
-		if (NULL != *data)
-			sName = std::string((char*)*data, data.length());
+		if (nullptr != *data)
+			sName = std::string(*data, data.length());
 
 		CEmbedObjectRegistrator& oRegistrator = CEmbedObjectRegistrator::getInstance();
 		CEmbedObjectRegistrator::store_t::iterator itFound = oRegistrator.m_infos.find(sName);
@@ -715,7 +701,7 @@ namespace NSJSBase
 
 		CEmbedObjectRegistrator::CEmdedClassInfo& oInfo = itFound->second;
 
-		if (oInfo.m_bIsCreationAllowed == false)
+		if (!oInfo.m_bIsCreationAllowed)
 		{
 			args.GetReturnValue().Set(v8::Undefined(isolate));
 			return;
@@ -752,8 +738,7 @@ namespace NSJSBase
 		}
 
 		v8::Local<v8::Object> obj = args[0].As<v8::Object>();
-		v8::Local<v8::External> field = v8::Local<v8::External>::Cast(obj->GetInternalField(0));
-		CJSEmbedObject* native = static_cast<CJSEmbedObject*>(field->Value());
+		CJSEmbedObject* native = static_cast<CJSEmbedObject*>(V8ExternalValue(GetEmbedField(obj)));
 		delete native;
 		// weak persistent handle will be cleared and removed in CJSEmbedObjectPrivate destructor
 	}

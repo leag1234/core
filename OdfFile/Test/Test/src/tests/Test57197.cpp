@@ -1,6 +1,46 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Test57197.h"
 
-TestEnv57197* g_TestEnv44363 = (TestEnv57197*)testing::AddGlobalTestEnvironment(new TestEnv57197);
+TestEnv57197* g_TestEnv57197 = (TestEnv57197*)testing::AddGlobalTestEnvironment(new TestEnv57197);
 
 TestEnv57197::TestEnv57197()
 	: ODT2DOCX_ConversionEnvironment(L"ExampleFiles/57197.odt")
@@ -8,7 +48,7 @@ TestEnv57197::TestEnv57197()
 
 void Test57197::SetUp()
 {
-	Docx = g_TestEnv44363->GetDocument();
+	Docx = g_TestEnv57197->GetDocument();
 }
 
 TEST_F(Test57197, Docx)
@@ -107,7 +147,7 @@ TEST_F(Test57197, document_section_page_size_width)
 
 	const int expected_width_in_twips = 12240;
 
-	EXPECT_TRUE(pageSize.m_oW->ToTwips(), expected_width_in_twips);
+	EXPECT_EQ(pageSize.m_oW->ToTwips(), expected_width_in_twips);
 }
 
 TEST_F(Test57197, document_section_page_size_height)
@@ -117,5 +157,5 @@ TEST_F(Test57197, document_section_page_size_height)
 
 	const int expected_height_in_twips = 15840;
 
-	EXPECT_TRUE(pageSize.m_oH->ToTwips(), expected_height_in_twips);
+	EXPECT_EQ(pageSize.m_oH->ToTwips(), expected_height_in_twips);
 }

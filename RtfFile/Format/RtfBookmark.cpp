@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "RtfBookmark.h"
@@ -51,7 +66,7 @@ std::wstring RtfBookmarkStart::RenderToRtf(RenderParameter oRenderParameter)
         sResult += L"\\bkmkcoll" + std::to_wstring( nLastColumn);
 	
 	sResult += L" ";
-    RtfCharProperty* pCharProperty = NULL;
+    RtfCharProperty* pCharProperty = nullptr;
     sResult += RtfChar::renderRtfText( m_sName, oRenderParameter.poDocument, pCharProperty );
 	sResult += L"}";
 	return sResult;
@@ -99,7 +114,7 @@ std::wstring RtfBookmarkEnd::RenderToRtf(RenderParameter oRenderParameter)
 	sResult += L"{\\*\\bkmkend";
 	sResult += L" ";
 
-    RtfCharProperty* pCharProperty = NULL;
+    RtfCharProperty* pCharProperty = nullptr;
     sResult += RtfChar::renderRtfText( m_sName, oRenderParameter.poDocument, pCharProperty );
 
     sResult += L"}";
@@ -136,7 +151,7 @@ int RtfAnnotElem::GetType()
 {
 	return TYPE_RTF_ANNOTVALUE;
 }
-std::wstring RtfAnnotElem::RenderToRtf(RenderParameter oRenderParameter)
+std::wstring RtfAnnotElem::RenderToRtf(RenderParameter  /*oRenderParameter*/)
 {
     std::wstring sResult;
 	
@@ -284,7 +299,7 @@ std::wstring RtfFootnote::RenderToRtf(RenderParameter oRenderParameter)
 	sResult += L"\\chftn";
 	sResult += L"{\\footnote";
 	
-	if( true == m_bEndNote )
+	if( m_bEndNote )
 		sResult += L"\\ftnalt";
 	
 	for( int i = 0; i < m_oContent->GetCount(); i++ )
@@ -300,7 +315,7 @@ std::wstring RtfFootnote::RenderToOOX(RenderParameter oRenderParameter)
     std::wstring sResult;
 	OOXWriter* poOOXWriter = static_cast<OOXWriter*>(oRenderParameter.poWriter);
 	RtfDocument* poDocument = static_cast<RtfDocument*>(oRenderParameter.poDocument);
-	if( true == m_bEndNote )
+	if( m_bEndNote )
 	{
 		int nID = poDocument->m_oIdGenerator.Generate_EndnoteNumber();
 		OOXEndnoteWriter* poEndnoteWriter = static_cast<OOXEndnoteWriter*>( poOOXWriter->m_poEndnoteWriter );
@@ -314,7 +329,7 @@ std::wstring RtfFootnote::RenderToOOX(RenderParameter oRenderParameter)
 		sResult += L"<w:r>";
         std::wstring srPr = m_oCharProp.RenderToOOX( oRenderParameter );
 
-        if( false == srPr.empty() )
+        if( !srPr.empty() )
 		{
 			sResult += L"<w:rPr>";
             sResult += srPr;
@@ -337,7 +352,7 @@ std::wstring RtfFootnote::RenderToOOX(RenderParameter oRenderParameter)
 		sResult += L"<w:r>";
         std::wstring srPr = m_oCharProp.RenderToOOX( oRenderParameter );
 
-        if( false == srPr.empty() )
+        if( !srPr.empty() )
 		{
 			sResult += L"<w:rPr>";
             sResult += srPr;

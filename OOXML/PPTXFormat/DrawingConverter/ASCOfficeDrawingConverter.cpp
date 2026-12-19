@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "ASCOfficeDrawingConverter.h"
@@ -2210,7 +2225,20 @@ void CDrawingConverter::ConvertShape(PPTX::Logic::SpTreeElem *elem, XmlUtils::CX
 				XmlUtils::CXmlNode oNodeContent;
 				if (oNodeTextBox.GetNode(L"w:txbxContent", oNodeContent))
 				{
-					pShape->oTextBoxShape = oNodeContent;
+					// Read the content with the full reader (CXmlLiteReader): the node based reader
+					// drops w:ins, w:del, w:moveFrom and w:moveTo together with their text.
+					XmlUtils::CXmlLiteReader oReaderContent;
+					if (oReaderContent.FromString(_start_xml_object + oNodeContent.GetXml() + _end_xml_object) &&
+						oReaderContent.ReadNextNode() && // main
+						oReaderContent.ReadNextNode() && // w:txbxContent
+						L"txbxContent" == XmlUtils::GetNameNoNS(oReaderContent.GetName()))
+					{
+						pShape->oTextBoxShape = oReaderContent;
+					}
+					else
+					{
+						pShape->oTextBoxShape = oNodeContent;
+					}
 				}
 				else if (oNodeTextBox.GetNode(L"div", oNodeContent))
 				{//The <div> tag was used to create an area in which the rotation would take place. 
@@ -3671,8 +3699,8 @@ std::wstring CDrawingConverter::GetDrawingMainProps(XmlUtils::CXmlNode& oNode, P
 	else
 	{
         pFind = oCssStyles.m_mapSettings.find(L"margin-right");
-		if (oCssStyles.m_mapSettings.end() != oCssStyles.m_mapSettings.end())
-			width = (LONG)(dKoefSize * parserPoint.FromString(pFind->second) + 0.5) - left;
+		if (oCssStyles.m_mapSettings.end() != pFind)
+			width = (std::max)(0L, (LONG)(dKoefSize * parserPoint.FromString(pFind->second) + 0.5) - left);
 	}
 
     pFind = oCssStyles.m_mapSettings.find(L"height");
@@ -3683,8 +3711,8 @@ std::wstring CDrawingConverter::GetDrawingMainProps(XmlUtils::CXmlNode& oNode, P
 	else
 	{
         pFind = oCssStyles.m_mapSettings.find(L"margin-bottom");
-		if (oCssStyles.m_mapSettings.end() != oCssStyles.m_mapSettings.end())
-			height = (LONG)(dKoefSize * parserPoint.FromString(pFind->second) + 0.5) - top;
+		if (oCssStyles.m_mapSettings.end() != pFind)
+			height = (std::max)(0L, (LONG)(dKoefSize * parserPoint.FromString(pFind->second) + 0.5) - top);
 	}
 
 	unsigned long margL = (unsigned long)(9 * dKoef + 0.5);
@@ -4433,6 +4461,36 @@ void CDrawingConverter::ConvertColor(PPTX::Logic::UniColor & uniColor, nullable_
 		uniColor.Color->Modifiers.push_back(oMod);
 	}
 }
+// VML pattern fills name their pattern in o:title (the Word UI names); DrawingML has the same
+// patterns as pattFill presets. Empty when the title is not a known pattern.
+static std::wstring VmlPatternPreset(const std::wstring& sTitle)
+{
+	static const std::pair<const wchar_t*, const wchar_t*> arPatterns[] = {
+		{L"5%", L"pct5"}, {L"10%", L"pct10"}, {L"20%", L"pct20"}, {L"25%", L"pct25"}, {L"30%", L"pct30"},
+		{L"40%", L"pct40"}, {L"50%", L"pct50"}, {L"60%", L"pct60"}, {L"70%", L"pct70"}, {L"75%", L"pct75"},
+		{L"80%", L"pct80"}, {L"90%", L"pct90"},
+		{L"Light downward diagonal", L"ltDnDiag"}, {L"Light upward diagonal", L"ltUpDiag"},
+		{L"Dark downward diagonal", L"dkDnDiag"}, {L"Dark upward diagonal", L"dkUpDiag"},
+		{L"Wide downward diagonal", L"wdDnDiag"}, {L"Wide upward diagonal", L"wdUpDiag"},
+		{L"Light vertical", L"ltVert"}, {L"Light horizontal", L"ltHorz"},
+		{L"Narrow vertical", L"narVert"}, {L"Narrow horizontal", L"narHorz"},
+		{L"Dark vertical", L"dkVert"}, {L"Dark horizontal", L"dkHorz"},
+		{L"Dashed downward diagonal", L"dashDnDiag"}, {L"Dashed upward diagonal", L"dashUpDiag"},
+		{L"Dashed horizontal", L"dashHorz"}, {L"Dashed vertical", L"dashVert"},
+		{L"Small confetti", L"smConfetti"}, {L"Large confetti", L"lgConfetti"},
+		{L"Zig zag", L"zigZag"}, {L"Wave", L"wave"}, {L"Diagonal brick", L"diagBrick"},
+		{L"Horizontal brick", L"horzBrick"}, {L"Weave", L"weave"}, {L"Plaid", L"plaid"}, {L"Divot", L"divot"},
+		{L"Dotted grid", L"dotGrid"}, {L"Dotted diamond", L"dotDmnd"}, {L"Shingle", L"shingle"},
+		{L"Trellis", L"trellis"}, {L"Sphere", L"sphere"}, {L"Small grid", L"smGrid"}, {L"Large grid", L"lgGrid"},
+		{L"Small checker board", L"smCheck"}, {L"Large checker board", L"lgCheck"},
+		{L"Outlined diamond", L"openDmnd"}, {L"Solid diamond", L"solidDmnd"}};
+	for (const auto& oPattern : arPatterns)
+	{
+		if (sTitle == oPattern.first)
+			return oPattern.second;
+	}
+	return L"";
+}
 void CDrawingConverter::CheckBrushShape(PPTX::Logic::SpTreeElem* oElem, XmlUtils::CXmlNode& oNode, CPPTShape* pPPTShape)
 {
 	if (!oElem) return;
@@ -4562,6 +4620,13 @@ void CDrawingConverter::CheckBrushShape(PPTX::Logic::SpTreeElem* oElem, XmlUtils
 				sFillColor = sColor;
 		}
 
+		nullable_string sTitle;
+		XmlMacroReadAttributeBase(oNodeFill, L"o:title", sTitle);
+		// A known VML pattern becomes a native pattFill (drawn by the editors and by Word itself)
+		// rather than a tiled picture with a duotone effect.
+		const std::wstring sPatternPreset = (oType.is_init() && oType->GetValue() == SimpleTypes::filltypePattern && sTitle.is_init())
+			? VmlPatternPreset(*sTitle) : L"";
+
 		nullable_string sRid;
 		XmlMacroReadAttributeBase(oNodeFill, L"o:relid", sRid);
 
@@ -4571,9 +4636,9 @@ void CDrawingConverter::CheckBrushShape(PPTX::Logic::SpTreeElem* oElem, XmlUtils
 		}
 		if (false == sRid.IsInit())
 		{
-			XmlMacroReadAttributeBase(oNodeFill, L"o:relid", sRid);
+			XmlMacroReadAttributeBase(oNodeFill, L"r:id", sRid);
 		}
-		if (sRid.is_init())
+		if (sRid.is_init() && sPatternPreset.empty())
 		{
 			PPTX::Logic::BlipFill* pBlipFill = NULL;
 			if (pPicture)
@@ -4604,7 +4669,10 @@ void CDrawingConverter::CheckBrushShape(PPTX::Logic::SpTreeElem* oElem, XmlUtils
 					pDuotone->Colors.push_back(bgClr);
 
 					PPTX::Logic::UniColor fgClr;
-					ConvertColor(fgClr, sColor, sOpacity);
+					// VML: a fill without its own color uses the fillcolor of the shape (Word draws
+					// fillcolor="white" with a 5% pattern as a white page, not a black one).
+					nullable_string sPatternColor = sColor.IsInit() ? sColor : sFillColor;
+					ConvertColor(fgClr, sPatternColor, sOpacity);
 					pDuotone->Colors.push_back(fgClr);
 
 					PPTX::Logic::UniEffect effect;
@@ -4763,7 +4831,12 @@ void CDrawingConverter::CheckBrushShape(PPTX::Logic::SpTreeElem* oElem, XmlUtils
 			PPTX::Logic::PattFill* pPattFill = new PPTX::Logic::PattFill();
 			pPattFill->m_namespace = L"a";
 
-			ConvertColor(pPattFill->fgClr, sColor, sOpacity);
+			if (!sPatternPreset.empty())
+				pPattFill->prst = sPatternPreset;
+
+			// VML: a fill without its own color uses the fillcolor of the shape.
+			nullable_string sPatternFgColor = sColor.IsInit() ? sColor : sFillColor;
+			ConvertColor(pPattFill->fgClr, sPatternFgColor, sOpacity);
 			ConvertColor(pPattFill->bgClr, sColor2, sOpacity2);
 
 			pSpPr->Fill.m_type = PPTX::Logic::UniFill::pattFill;

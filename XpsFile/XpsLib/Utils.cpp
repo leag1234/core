@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "Utils.h"
 #include "../../DesktopEditor/common/StringExt.h"
@@ -53,7 +68,7 @@
 	  || 'e' == (X)\
 	  || 'E' == (X))
 
-#define GetChar(STRING, POS) STRING[POS++]
+#define GetChar(STRING, POS) ((STRING)[(POS)++])
 #define LookChar(STRING, POS) STRING[POS]
 
 #ifndef SQR
@@ -148,7 +163,6 @@ namespace XPSEllipse
 
 		// Next, draw by quadrants
 
-		double fCurX = fStartX, fCurY = fStartY;
 		double dStartAngle = dAngle1;
 		double dEndAngle = 0;
 
@@ -349,7 +363,7 @@ namespace XPSEllipse
 namespace XPS
 {
 
-	static inline double GetEllipseAngle(const double& dCx, const double& dCy, const double& dRadX, const double dRadY, const double& dX, const double& dY)
+	static inline double GetEllipseAngle(const double& dCx, const double& dCy, const double& /*dRadX*/, const double /*dRadY*/, const double& dX, const double& dY)
 	{
 		// Define a quadrant
 		int nQuarter = -1;
@@ -377,6 +391,7 @@ namespace XPS
 			case 1: dAngle = 180 - dAngle; break;
 			case 2: dAngle = 180 + dAngle; break;
 			case 3: dAngle = 360 - dAngle; break;
+			default: break;
 		}
 
 		return dAngle;
@@ -489,7 +504,7 @@ namespace XPS
 				dScale *= 0.1;
 			}
 
-			return (bNegative ? (double)(-dFloat) : (double)dFloat);
+			return (bNegative ? -dFloat : dFloat);
 
 		doExponent:
 
@@ -519,7 +534,7 @@ namespace XPS
 				nExp = nExp * 10 + (wChar - '0');
 			}
 
-			dFloat = (bNegative ? (double)(-dFloat) : (double)dFloat);
+			dFloat = (bNegative ? -dFloat : dFloat);
 			nExp = std::max(20, std::min(0, nExp));
 
 			while (nExp)
@@ -598,10 +613,7 @@ namespace XPS
 		}
 
 		CWString wsBool(pBuffer, false, nBufPos);
-		if ((wsBool == L"true") || (wsBool == L"t") || (wsBool == L"1") || (wsBool == L"on"))
-			return true;
-
-		return false;
+		return ((wsBool == L"true") || (wsBool == L"t") || (wsBool == L"1") || (wsBool == L"on"));
 	}
 	static inline void   AppendArcTo(const wchar_t* wsString, int& nPos, const int& nLen, double& dCurX, double& dCurY, IRenderer* pRenderer,bool bRelative)
 	{
@@ -732,10 +744,7 @@ namespace XPS
 	{
 		std::wstring wsStr = wsString;
 		NSStringExt::ToLower(wsStr);
-		if ((wsStr == L"true") || (wsStr == L"t") || (wsStr == L"1") || (wsStr == L"on"))
-			return true;
-
-		return false;
+		return ((wsStr == L"true") || (wsStr == L"t") || (wsStr == L"1") || (wsStr == L"on"));
 	}
 	void   GetBgra(const std::wstring& wsString, int& nBgr, int& nAlpha)
 	{
@@ -1014,6 +1023,7 @@ namespace XPS
 									dCurY += GetDouble(wsString, nPos, nLen);
 									break;
 								}
+								default: break;
 							}
 
 							pRenderer->PathCommandLineTo(xpsUnitToMM(dCurX), xpsUnitToMM(dCurY));
@@ -1034,7 +1044,7 @@ namespace XPS
 							break;
 
 						if (IsNumber(LookChar(wsString, nPos)))
-							AppendArcTo(wsString, nPos, nLen, dCurX, dCurY, pRenderer, 'a' == wChar ? true : false);
+							AppendArcTo(wsString, nPos, nLen, dCurX, dCurY, pRenderer, 'a' == wChar);
 						else
 							break;
 					}
@@ -1178,6 +1188,7 @@ namespace XPS
 					bPrevCommandIsCurve = false;
 					break;
 				}
+				default: break;
 			}
 		}
 
@@ -1255,7 +1266,7 @@ namespace XPS
 			// Need to read how many real Unicode values are in
 			// span [pUnicode + nUnicodePos, pUnicode + nUnicodePos + nCodeUnitCount]
 			int nUnicodesCount = 0;
-			unsigned int* pUnicodes = NULL;
+			unsigned int* pUnicodes = nullptr;
 			nCodeUnitCount = std::min(nUtf16Len - nUtf16Pos, nCodeUnitCount);
 			if (nCodeUnitCount)
 			{
@@ -1470,7 +1481,7 @@ namespace XPS
 				else if (wsAttrName == L"FillRule")
 				{
 					CWString wsFillingRule = oReader.GetText();
-					bEvenOdd = wsFillingRule == L"EvenOdd" ? true : false;
+					bEvenOdd = wsFillingRule == L"EvenOdd";
 				}
 
 				if (!oReader.MoveToNextAttribute())
@@ -1519,7 +1530,7 @@ namespace XPS
 		while (oReader.ReadNextSiblingNode(nCurDepth))
 		{
 			wsNodeName = oReader.GetNameNoNS();
-			wsText.empty();
+			wsText.clear();
 			if (L"PolyLineSegment" == wsNodeName)
 			{
 				ReadAttribute(oReader, L"Points", wsText);
@@ -1537,7 +1548,7 @@ namespace XPS
 			}
 			else if (L"ArcSegment" == wsNodeName)
 			{
-				std::wstring wsSize, wsRotationAngle, wsIsLargeArc, wsSweepDirection, wsPoint, wsIsStroked;
+				std::wstring wsSize, wsRotationAngle, wsIsLargeArc, wsSweepDirection, wsPoint;
 				if (oReader.MoveToFirstAttribute())
 				{
 					std::wstring wsAttrName = oReader.GetName();

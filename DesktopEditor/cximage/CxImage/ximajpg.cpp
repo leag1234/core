@@ -1,4 +1,9 @@
 ﻿/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+/*
  * File:	ximajpg.cpp
  * Purpose:	Platform Independent JPEG Image Class Loader and Writer
  * 07/Aug/2001 Davide Pizzolato - www.xdp.it
@@ -8,12 +13,6 @@
 #include "ximajpg.h"
 
 #if CXIMAGE_SUPPORT_JPG
-
-#ifdef _LINUX
- #include <jmorecfg.h>
-#else
- #include "../jpeg/jmorecfg.h"
-#endif
 
 #include "ximaiter.h"
 
@@ -437,11 +436,6 @@ bool CxImageJPG::Encode(CxFile * hFile)
 	if ((dwCodecOptions & ENCODE_PROGRESSIVE) != 0)
 		jpeg_simple_progression(&cinfo);
 //#endif
-
-#ifdef C_LOSSLESS_SUPPORTED
-	if ((dwCodecOptions & ENCODE_LOSSLESS) != 0)
-		jpeg_simple_lossless(&cinfo, m_nPredictor, m_nPointTransform);
-#endif
 
 	//SetCodecOption(ENCODE_SUBSAMPLE_444 | GetCodecOption(CXIMAGE_FORMAT_JPG),CXIMAGE_FORMAT_JPG);
 

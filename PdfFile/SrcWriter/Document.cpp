@@ -1,28 +1,45 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "Document.h"
+
+#include <cmath>
 #include "Info.h"
 #include "Catalog.h"
 #include "Streams.h"
@@ -66,30 +83,30 @@ namespace PdfWriter
 	//----------------------------------------------------------------------------------------
 	CDocument::CDocument()
 	{
-		m_pCatalog          = NULL;
-		m_pOutlines         = NULL;
-		m_pXref             = NULL;
-		m_pLastXref         = NULL;
-		m_pPageTree         = NULL;
-		m_pCurPage          = NULL;
+		m_pCatalog          = nullptr;
+		m_pOutlines         = nullptr;
+		m_pXref             = nullptr;
+		m_pLastXref         = nullptr;
+		m_pPageTree         = nullptr;
+		m_pCurPage          = nullptr;
 		m_nCurPageNum       = -1;
-		m_pCurImage         = NULL;
-		m_pInfo             = NULL;
-		m_pTrailer          = NULL;
-		m_pResources        = NULL;
-		m_pMetaData         = NULL;
+		m_pCurImage         = nullptr;
+		m_pInfo             = nullptr;
+		m_pTrailer          = nullptr;
+		m_pResources        = nullptr;
+		m_pMetaData         = nullptr;
 		m_bEncrypt          = false;
-		m_pEncryptDict      = NULL;
+		m_pEncryptDict      = nullptr;
 		m_unFormFields      = 0;
 		m_unCompressMode    = COMP_NONE;
 		memset((void*)m_sTTFontTag, 0x00, 8);
-		m_pJbig2            = NULL;
-		m_pDefaultCheckBoxFont = NULL;
-		m_pTransparencyGroup = NULL;
-		m_pFreeTypeLibrary  = NULL;
+		m_pJbig2            = nullptr;
+		m_pDefaultCheckBoxFont = nullptr;
+		m_pTransparencyGroup = nullptr;
+		m_pFreeTypeLibrary  = nullptr;
 		m_bPDFAConformance	= false;
-		m_pAcroForm         = NULL;
-		m_pFieldsResources  = NULL;
+		m_pAcroForm         = nullptr;
+		m_pFieldsResources  = nullptr;
 	}
 	CDocument::~CDocument()
 	{
@@ -166,8 +183,10 @@ namespace PdfWriter
 		m_vRadioGroups.clear();
 		m_vMetaOForms.clear();
 		m_vImages.clear();
+		m_mImageTilePatterns.clear();
+		m_mHatchPatterns.clear();
 
-		m_pTransparencyGroup = NULL;
+		m_pTransparencyGroup = nullptr;
 
 		return true;
 	}
@@ -176,26 +195,26 @@ namespace PdfWriter
 		// All objects are deleted inside CXref
 		RELEASEOBJECT(m_pXref);
 
-		m_pLastXref         = NULL;
-		m_pTrailer          = NULL;
-		m_pResources        = NULL;
-		m_pCatalog          = NULL;
-		m_pOutlines         = NULL;
-		m_pPageTree         = NULL;
-		m_pCurPage          = NULL;
+		m_pLastXref         = nullptr;
+		m_pTrailer          = nullptr;
+		m_pResources        = nullptr;
+		m_pCatalog          = nullptr;
+		m_pOutlines         = nullptr;
+		m_pPageTree         = nullptr;
+		m_pCurPage          = nullptr;
 		m_nCurPageNum       = 0;
-		m_pCurImage         = NULL;
+		m_pCurImage         = nullptr;
 		m_unFormFields      = 0;
 		m_bEncrypt          = false;
-		m_pEncryptDict      = NULL;
-		m_pInfo             = NULL;
+		m_pEncryptDict      = nullptr;
+		m_pInfo             = nullptr;
 		m_unCompressMode    = COMP_NONE;
-		m_pJbig2            = NULL;
-		m_pTransparencyGroup= NULL;
-		m_pAcroForm         = NULL;
-		m_pFieldsResources  = NULL;
+		m_pJbig2            = nullptr;
+		m_pTransparencyGroup= nullptr;
+		m_pAcroForm         = nullptr;
+		m_pFieldsResources  = nullptr;
 		memset((void*)m_sTTFontTag, 0x00, 8);
-		m_pDefaultCheckBoxFont = NULL;
+		m_pDefaultCheckBoxFont = nullptr;
 
 		m_vExtGrStates.clear();
 		m_vStrokeAlpha.clear();
@@ -207,10 +226,12 @@ namespace PdfWriter
 		m_vSignatures.clear();
 		m_vMetaOForms.clear();
 		m_vImages.clear();
+		m_mImageTilePatterns.clear();
+		m_mHatchPatterns.clear();
 		if (m_pFreeTypeLibrary)
 		{
 			FT_Done_FreeType(m_pFreeTypeLibrary);
-			m_pFreeTypeLibrary = NULL;
+			m_pFreeTypeLibrary = nullptr;
 		}
 	}
 	bool CDocument::SaveToFile(const std::wstring& wsPath)
@@ -267,7 +288,7 @@ namespace PdfWriter
 		m_pTrailer->Add("Info", m_pInfo);
 
 		// Encrypt the document if necessary
-		CEncrypt* pEncrypt = NULL;
+		CEncrypt* pEncrypt = nullptr;
 		if (m_bEncrypt)
 		{
 			pEncrypt = m_pEncryptDict->GetEncrypt();
@@ -284,7 +305,7 @@ namespace PdfWriter
 			return false;
 		m_pTrailer = pTrailer;
 
-		CEncrypt* pEncrypt = NULL;
+		CEncrypt* pEncrypt = nullptr;
 		if (!wsOwnerPassword.empty())
 		{
 			m_pEncryptDict = new CEncryptDict(_pXref);
@@ -413,19 +434,19 @@ namespace PdfWriter
 	CPage* CDocument::GetPage(const unsigned int &unPage)
 	{
 		if (unPage >= m_pPageTree->GetCount())
-			return NULL;
+			return nullptr;
 
 		return m_pPageTree->GetPage(unPage);
 	}
 	CObjectBase* CDocument::GetPageObj(const unsigned int& unPage)
 	{
 		if (unPage >= m_pPageTree->GetCount())
-			return NULL;
+			return nullptr;
 		return m_pPageTree->GetObj(unPage);
 	}
 	CPage* CDocument::GetEditPage(const unsigned int& unPage)
 	{
-		CPage* pRes = NULL;
+		CPage* pRes = nullptr;
 		std::map<int, CPage*>::iterator p = m_mEditPages.find(unPage);
 		if (p != m_mEditPages.end())
 			pRes = p->second;
@@ -514,7 +535,7 @@ namespace PdfWriter
 		if (!m_pMetaData)
 			return false;
 
-		CBinaryObject* sID = NULL;
+		CBinaryObject* sID = nullptr;
 		CArrayObject* pID = (CArrayObject*)m_pTrailer->Get("ID");
 		if (!pID)
 		{
@@ -540,7 +561,7 @@ namespace PdfWriter
 	{
 		CDictObject* pLabel = new CDictObject();
 		if (!pLabel)
-			return NULL;
+			return nullptr;
 
         eStyle = std::min(std::max(eStyle, pagenumstyle_Min), pagenumstyle_Max);
 		switch (eStyle)
@@ -570,7 +591,7 @@ namespace PdfWriter
 				if (m_pOutlines)
 					m_pCatalog->Add("Outlines", m_pOutlines);
 				else
-					return NULL;
+					return nullptr;
 			}
 
 			pParent = m_pOutlines;
@@ -582,11 +603,11 @@ namespace PdfWriter
 	{
 		if (pPage)
 			return new CDestination(pPage, m_pXref, bInline);
-		return NULL;
+		return nullptr;
 	}
     CExtGrState* CDocument::FindExtGrState(double dAlphaStroke, double dAlphaFill, EBlendMode eMode, int nStrokeAdjustment)
 	{
-		CExtGrState* pExtGrState = NULL;
+		CExtGrState* pExtGrState = nullptr;
 		for (unsigned int unIndex = 0, unCount = m_vExtGrStates.size(); unIndex < unCount; unIndex++)
 		{
 			pExtGrState = m_vExtGrStates.at(unIndex);
@@ -606,7 +627,7 @@ namespace PdfWriter
 			return pExtGrState;
 		}
 
-		return NULL;
+		return nullptr;
 	}
 	void CDocument::AddExtGState(CExtGrState* pState)
 	{
@@ -620,7 +641,7 @@ namespace PdfWriter
 		{
 			pExtGrState = new CExtGrState(m_pXref);
 			if (!pExtGrState)
-				return NULL;
+				return nullptr;
 
 			if (-1 != dAlphaStroke)
 				pExtGrState->SetAlphaStroke(dAlphaStroke);
@@ -641,7 +662,7 @@ namespace PdfWriter
 	}
     CExtGrState* CDocument::GetStrokeAlpha(double dAlpha)
 	{
-		CExtGrState* pExtGrState = NULL;
+		CExtGrState* pExtGrState = nullptr;
 		for (unsigned int unIndex = 0, unCount = m_vStrokeAlpha.size(); unIndex < unCount; unIndex++)
 		{
 			pExtGrState = m_vStrokeAlpha.at(unIndex);
@@ -652,7 +673,7 @@ namespace PdfWriter
 
 		pExtGrState = new CExtGrState(m_pXref);
 		if (!pExtGrState)
-			return NULL;
+			return nullptr;
 
 		pExtGrState->SetAlphaStroke(dAlpha);
 
@@ -661,7 +682,7 @@ namespace PdfWriter
 	}
     CExtGrState* CDocument::GetFillAlpha(double dAlpha)
 	{
-		CExtGrState* pExtGrState = NULL;
+		CExtGrState* pExtGrState = nullptr;
 		for (unsigned int unIndex = 0, unCount = m_vFillAlpha.size(); unIndex < unCount; unIndex++)
 		{
 			pExtGrState = m_vFillAlpha.at(unIndex);
@@ -672,7 +693,7 @@ namespace PdfWriter
 
 		pExtGrState = new CExtGrState(m_pXref);
 		if (!pExtGrState)
-			return NULL;
+			return nullptr;
 
 		pExtGrState->SetAlphaFill(dAlpha);
 
@@ -681,7 +702,7 @@ namespace PdfWriter
 	}
 	CAnnotation* CDocument::CreateAnnot(BYTE m_nType)
 	{
-		CAnnotation* pAnnot = NULL;
+		CAnnotation* pAnnot = nullptr;
 		if (m_nType == 0)
 		{
 			pAnnot = new CTextAnnotation(m_pXref);
@@ -716,7 +737,7 @@ namespace PdfWriter
 		if (m_nType >= 26)
 		{
 			if (!CheckAcroForm())
-				return NULL;
+				return nullptr;
 
 			switch (m_nType)
 			{
@@ -795,7 +816,7 @@ namespace PdfWriter
 		case 14: return new CActionJavaScript(m_pXref);
 		}
 
-		return NULL;
+		return nullptr;
 	}
 	void CDocument::AddAnnotation(const int& nID, CAnnotation* pAnnot)
 	{
@@ -822,7 +843,7 @@ namespace PdfWriter
 	CXObject* CDocument::CreateForm(CImageDict* pImage, const std::string& sName)
 	{
 		if (!pImage)
-			return NULL;
+			return nullptr;
 
 		std::string sFrmName = "FRM" + sName;
 		std::string sImgName = "Img" + sName;
@@ -893,7 +914,7 @@ namespace PdfWriter
 			if (wsFontPath == oInfo.wsPath && unIndex == oInfo.unIndex)
 				return (CFont14*)oInfo.pFont;
 		}
-		return NULL;
+		return nullptr;
 	}
 	CFontEmbedded* CDocument::CreateFontEmbedded(const std::wstring& wsFontPath, unsigned int unIndex, const std::string& sFontKey, EFontType nType, CObjectBase* pObj,
 												 const std::map<unsigned int, unsigned int>& mCodeToWidth, const std::map<unsigned int, unsigned int>& mCodeToUnicode, const std::map<unsigned int, unsigned int>& mCodeToGID)
@@ -904,7 +925,7 @@ namespace PdfWriter
 			pFont->UpdateKey(sFontKey);
 			return pFont;
 		}
-		pFont = new CFontEmbedded(NULL, this);
+		pFont = new CFontEmbedded(nullptr, this);
 		pFont->LoadFont(sFontKey, nType, pObj, mCodeToWidth, mCodeToUnicode, mCodeToGID);
 		m_vFontsEmbedded.push_back(TFontInfo(wsFontPath, unIndex, pFont));
 		return pFont;
@@ -917,7 +938,7 @@ namespace PdfWriter
 			if (wsFontPath == oInfo.wsPath && unIndex == oInfo.unIndex)
 				return (CFontEmbedded*)oInfo.pFont;
 		}
-		return NULL;
+		return nullptr;
 	}
 	CFontCidTrueType* CDocument::CreateCidTrueTypeFont(const std::wstring& wsFontPath, unsigned int unIndex)
 	{
@@ -927,11 +948,11 @@ namespace PdfWriter
 
 		CFontFileTrueType* pFontTT = CFontFileTrueType::LoadFromFile(wsFontPath, unIndex);
 		if (!pFontTT)
-			return NULL;
+			return nullptr;
 
 		pFont = new CFontCidTrueType(m_pXref, this, wsFontPath, unIndex, pFontTT);
 		if (!pFont)
-			return NULL;
+			return nullptr;
 
 		// 0 GID is always used for .notdef symbol, don't use this code for real symbols
 		unsigned int unUnicode = 0;
@@ -949,7 +970,7 @@ namespace PdfWriter
 				return (CFontCidTrueType*)oInfo.pFont;
 		}
 
-		return NULL;
+		return nullptr;
 	}
 	CFontTrueType* CDocument::CreateTrueTypeFont(const std::wstring& wsFontPath, unsigned int unIndex)
 	{
@@ -962,7 +983,7 @@ namespace PdfWriter
 
 		CFontTrueType* pFont = new CFontTrueType(m_pXref, this, wsFontPath, unIndex);
 		if (!pFont)
-			return NULL;
+			return nullptr;
 
 		m_vTTFonts.push_back(TFontInfo(wsFontPath, unIndex, pFont));
 		return pFont;
@@ -978,7 +999,7 @@ namespace PdfWriter
 			}
 		}
 
-		return NULL;
+		return nullptr;
 	}
 	CFont14* CDocument::GetDefaultCheckboxFont()
 	{
@@ -1048,7 +1069,7 @@ namespace PdfWriter
 		{
 			// There is no need to delete, because the object will be deleted in CXref
 			m_pJbig2->FlushStreams();
-			m_pJbig2 = NULL;
+			m_pJbig2 = nullptr;
 		}
 
 		if (!m_pJbig2)
@@ -1058,12 +1079,12 @@ namespace PdfWriter
 	}
     CShading* CDocument::CreateShading(CPage* pPage, double *pPattern, bool bAxial, unsigned char* pColors, unsigned char* pAlphas, double* pPoints, int nCount, CExtGrState*& pExtGrState)
 	{
-		pExtGrState = NULL;
+		pExtGrState = nullptr;
 
 		bool bNeedAlpha = false;
 		unsigned char* pA = new unsigned char[3 * nCount];
 		if (!pA)
-			return NULL;
+			return nullptr;
 
 		for (int nIndex = 0; nIndex < nCount; nIndex++)
 		{
@@ -1085,8 +1106,8 @@ namespace PdfWriter
 		}
 
 		// Create 2 shading objects, one RGB color, the second gray with alpha channel values
-		CShading* pColorShading = NULL;
-		CShading* pAlphaShading = NULL;
+		CShading* pColorShading = nullptr;
+		CShading* pAlphaShading = nullptr;
 
 		if (bAxial)
 		{
@@ -1133,7 +1154,7 @@ namespace PdfWriter
 		pStream->WriteReal(dWidth);
 		pStream->WriteChar(' ');
 		pStream->WriteReal(dHeight);
-		pStream->WriteStr(" re\012W\012\n\012/S1 sh\012");
+		pStream->WriteStr(" re\012W\012n\012/S1 sh\012");
 
 		// Create a mask object for the graphic state
 		CDictObject* pMask = new CDictObject();
@@ -1167,7 +1188,7 @@ namespace PdfWriter
 
 		CAxialShading* pShading = new CAxialShading(m_pXref, dX0, dY0, dX1, dY1);
 		if (!pShading)
-			return NULL;
+			return nullptr;
 
 		pShading->SetRgbColors(pColors, pPoints, nCount);
 		pShading->SetExtend(true, true);
@@ -1190,7 +1211,7 @@ namespace PdfWriter
 
 		CRadialShading* pShading = new CRadialShading(m_pXref, dX0, dY0, dR0, dX1, dY1, dR1);
 		if (!pShading)
-			return NULL;
+			return nullptr;
 
 		pShading->SetRgbColors(pColors, pPoints, nCount);
 		pShading->SetExtend(true, true);
@@ -1201,16 +1222,57 @@ namespace PdfWriter
 	}
 	CImageTilePattern*CDocument::CreateImageTilePattern(double dW, double dH, CImageDict* pImageDict, CMatrix* pMatrix, EImageTilePatternType eType, double dXStepSpacing, double dYStepSpacing)
 	{
-		return new CImageTilePattern(m_pXref, dW, dH, pImageDict, pMatrix, eType, dXStepSpacing, dYStepSpacing);
+		// A fill repeats its tile, so two patterns whose offsets differ by whole tiles look the same.
+		// Reduce the offset to one tile and reuse the pattern: a sheet with a pattern fill in every cell
+		// would otherwise write one pattern object per cell.
+		bool bMatrix = nullptr != pMatrix;
+		double dM11 = 1, dM12 = 0, dM21 = 0, dM22 = 1, dX = 0, dY = 0;
+		if (bMatrix)
+		{
+			dM11 = pMatrix->m11; dM12 = pMatrix->m12; dM21 = pMatrix->m21; dM22 = pMatrix->m22;
+			dX = pMatrix->x; dY = pMatrix->y;
+
+			// The tile step, as CImageTilePattern writes XStep and YStep
+			bool bDoubleW = imagetilepatterntype_InverseX == eType || imagetilepatterntype_InverseXY == eType;
+			bool bDoubleH = imagetilepatterntype_InverseY == eType || imagetilepatterntype_InverseXY == eType;
+			double dXStep = (bDoubleW ? 2 * dW : dW) + dXStepSpacing;
+			double dYStep = (bDoubleH ? 2 * dH : dH) + dYStepSpacing;
+			double dDet = dM11 * dM22 - dM21 * dM12;
+			if (dXStep > 0.001 && dYStep > 0.001 && std::abs(dDet) > 1e-9)
+			{
+				// The offset in pattern space, reduced to [0, step) on both axes, then back to page space
+				double dU = (dX * dM22 - dY * dM21) / dDet;
+				double dV = (dY * dM11 - dX * dM12) / dDet;
+				dU -= std::floor(dU / dXStep) * dXStep;
+				dV -= std::floor(dV / dYStep) * dYStep;
+				if (std::llround(dU * 1000) >= std::llround(dXStep * 1000)) dU = 0;
+				if (std::llround(dV * 1000) >= std::llround(dYStep * 1000)) dV = 0;
+				dX = dM11 * dU + dM21 * dV;
+				dY = dM12 * dU + dM22 * dV;
+			}
+		}
+
+		TImageTilePatternKey oKey(pImageDict, (int)eType, dW, dH, dXStepSpacing, dYStepSpacing, bMatrix, dM11, dM12, dM21, dM22, std::llround(dX * 1000), std::llround(dY * 1000));
+		std::map<TImageTilePatternKey, CImageTilePattern*>::const_iterator itPattern = m_mImageTilePatterns.find(oKey);
+		if (itPattern != m_mImageTilePatterns.end())
+			return itPattern->second;
+
+		CImageTilePattern* pPattern = new CImageTilePattern(m_pXref, dW, dH, pImageDict, pMatrix, eType, dXStepSpacing, dYStepSpacing);
+		m_mImageTilePatterns[oKey] = pPattern;
+		return pPattern;
 	}
 	CImageTilePattern*CDocument::CreateHatchPattern(double dW, double dH, const BYTE& nR1, const BYTE& nG1, const BYTE& nB1, const BYTE& nAlpha1, const BYTE& nR2, const BYTE& nG2, const BYTE& nB2, const BYTE& nAlpha2, const std::wstring& wsHatch)
 	{
-		// TODO: It would be necessary to make a map so as not to create identical patterns
+		THatchPatternKey oKey(wsHatch, ((unsigned int)nR1 << 24) | ((unsigned int)nG1 << 16) | ((unsigned int)nB1 << 8) | nAlpha1,
+							  ((unsigned int)nR2 << 24) | ((unsigned int)nG2 << 16) | ((unsigned int)nB2 << 8) | nAlpha2, dW, dH);
+		std::map<THatchPatternKey, CImageTilePattern*>::const_iterator itPattern = m_mHatchPatterns.find(oKey);
+		if (itPattern != m_mHatchPatterns.end())
+			return itPattern->second;
 
 		CImageDict* pImage = CreateImage();
 		BYTE* pBuffer = new BYTE[3 * HATCH_TX_SIZE * HATCH_TX_SIZE];
 		if (!pBuffer)
-			return NULL;
+			return nullptr;
 
 		TColor oColor1(nR1, nG1, nB1);
 		TColor oColor2(nR2, nG2, nB2);
@@ -1229,7 +1291,9 @@ namespace PdfWriter
 			}
 		}
 
-		return CreateImageTilePattern(dW, dH, pImage, NULL, imagetilepatterntype_Default);
+		CImageTilePattern* pPattern = CreateImageTilePattern(dW, dH, pImage, nullptr, imagetilepatterntype_Default);
+		m_mHatchPatterns[oKey] = pPattern;
+		return pPattern;
 	}
     CShading* CDocument::CreateAxialShading(CPage* pPage, double dX0, double dY0, double dX1, double dY1, unsigned char* pColors, unsigned char* pAlphas, double* pPoints, int nCount, CExtGrState*& pExtGrState)
 	{
@@ -1246,7 +1310,7 @@ namespace PdfWriter
 		if (!m_pFieldsResources)
 		{
 			if (!CheckAcroForm())
-				return NULL;
+				return nullptr;
 			
 			m_pFieldsResources = new CResourcesDict(m_pXref, false, true);
 			m_pAcroForm->Add("DR", m_pFieldsResources);
@@ -1257,11 +1321,11 @@ namespace PdfWriter
 	CTextField* CDocument::CreateTextField()
 	{
 		if (!CheckAcroForm())
-			return NULL;
+			return nullptr;
 
 		CTextField* pField = new CTextField(m_pXref, this);
 		if (!pField)
-			return NULL;
+			return nullptr;
 
 		CArrayObject* ppFields = (CArrayObject*)m_pAcroForm->Get("Fields");
 		ppFields->Add(pField);
@@ -1271,11 +1335,11 @@ namespace PdfWriter
 	CChoiceField* CDocument::CreateChoiceField()
 	{
 		if (!CheckAcroForm())
-			return NULL;
+			return nullptr;
 
 		CChoiceField* pField = new CChoiceField(m_pXref, this);
 		if (!pField)
-			return NULL;
+			return nullptr;
 
 		CArrayObject* ppFields = (CArrayObject*)m_pAcroForm->Get("Fields");
 		ppFields->Add(pField);
@@ -1285,11 +1349,11 @@ namespace PdfWriter
 	CSignatureField* CDocument::CreateSignatureField()
 	{
 		if (!CheckAcroForm())
-			return NULL;
+			return nullptr;
 
 		CSignatureField* pField = new CSignatureField(m_pXref, this);
 		if (!pField)
-			return NULL;
+			return nullptr;
 
 		CArrayObject* ppFields = (CArrayObject*)m_pAcroForm->Get("Fields");
 		ppFields->Add(pField);
@@ -1299,11 +1363,11 @@ namespace PdfWriter
 	CDateTimeField* CDocument::CreateDateTimeField()
 	{
 		if (!CheckAcroForm())
-			return NULL;
+			return nullptr;
 		
 		CDateTimeField* pField = new CDateTimeField(m_pXref, this);
 		if (!pField)
-			return NULL;
+			return nullptr;
 		
 		CArrayObject* ppFields = (CArrayObject*)m_pAcroForm->Get("Fields");
 		ppFields->Add(pField);
@@ -1313,11 +1377,11 @@ namespace PdfWriter
 	CCheckBoxField* CDocument::CreateCheckBoxField()
 	{
 		if (!CheckAcroForm())
-			return NULL;
+			return nullptr;
 
 		CCheckBoxField* pField = new CCheckBoxField(m_pXref, this);
 		if (!pField)
-			return NULL;
+			return nullptr;
 
 		CArrayObject* ppFields = (CArrayObject*)m_pAcroForm->Get("Fields");
 		ppFields->Add(pField);
@@ -1330,11 +1394,11 @@ namespace PdfWriter
 		if (!pField)
 		{
 			if (!CheckAcroForm())
-				return NULL;
+				return nullptr;
 
 			pField = new CRadioGroupField(m_pXref, this);
 			if (!pField)
-				return NULL;
+				return nullptr;
 
 			m_vRadioGroups.push_back(pField);
 
@@ -1347,7 +1411,7 @@ namespace PdfWriter
 	}
 	CRadioGroupField* CDocument::FindRadioGroupField(const std::wstring& wsGroupName)
 	{
-		CRadioGroupField* pField = NULL;
+		CRadioGroupField* pField = nullptr;
 		for (unsigned int unIndex = 0, unCount = m_vRadioGroups.size(); unIndex < unCount; ++unIndex)
 		{
 			pField = m_vRadioGroups.at(unIndex);
@@ -1356,16 +1420,16 @@ namespace PdfWriter
 				return pField;
 		}
 
-		return NULL;
+		return nullptr;
 	}
 	CPictureField* CDocument::CreatePictureField()
 	{
 		if (!CheckAcroForm())
-			return NULL;
+			return nullptr;
 
 		CPictureField* pField = new CPictureField(m_pXref, this);
 		if (!pField)
-			return NULL;
+			return nullptr;
 
 		CArrayObject* ppFields = (CArrayObject*)m_pAcroForm->Get("Fields");
 		ppFields->Add(pField);
@@ -1391,7 +1455,7 @@ namespace PdfWriter
 				return m_vImages[i].pImage;
 			}
 		}
-		return NULL;
+		return nullptr;
 	}
 	void CDocument::AddImage(const std::wstring& wsImagePath, BYTE nAlpha, CImageDict* pImage)
 	{
@@ -1413,7 +1477,7 @@ namespace PdfWriter
 		if (it2 != m_mEditPages.end())
 			m_mEditPages.erase(it2);
 		if (m_pCurPage == pObj)
-			m_pCurPage = NULL;
+			m_pCurPage = nullptr;
 		m_pXref->Remove(pObj);
 	}
 	bool CDocument::CheckFieldName(CFieldBase* pField, const std::string& sName)
@@ -1691,14 +1755,14 @@ namespace PdfWriter
 		std::map<int, CAnnotation*>::iterator p = m_mAnnotations.find(nID);
 		if (p != m_mAnnotations.end())
 			return p->second;
-		return NULL;
+		return nullptr;
 	}
 	CDictObject* CDocument::GetParent(int nID)
 	{
 		std::map<int, CDictObject*>::iterator p = m_mParents.find(nID);
 		if (p != m_mParents.end())
 			return p->second;
-		return NULL;
+		return nullptr;
 	}
 	std::string CDocument::SetParentKids(int nParentID)
 	{
@@ -1794,14 +1858,14 @@ namespace PdfWriter
 	CPage* CDocument::AddPage(int nPageIndex, CPage* _pNewPage)
 	{
 		if (!m_pPageTree)
-			return NULL;
+			return nullptr;
 
-		CPage* pNewPage = _pNewPage ? _pNewPage : new CPage(m_pXref, NULL, this);
+		CPage* pNewPage = _pNewPage ? _pNewPage : new CPage(m_pXref, nullptr, this);
 		if (!pNewPage)
-			return NULL;
+			return nullptr;
 		bool bRes = m_pPageTree->InsertPage(nPageIndex, pNewPage);
 		if (!bRes)
-			return NULL;
+			return nullptr;
 
 		if (!_pNewPage)
 			pNewPage->SetFilter(STREAM_FILTER_FLATE_DECODE);
@@ -1920,7 +1984,7 @@ namespace PdfWriter
 				m_vMetaOForms[i]->Add("ID", new CBinaryObject(arrId, 16));
 		}
 
-		CEncrypt* pEncrypt = NULL;
+		CEncrypt* pEncrypt = nullptr;
 		if (m_bEncrypt)
 			pEncrypt = m_pEncryptDict->GetEncrypt();
 
@@ -2050,7 +2114,7 @@ namespace PdfWriter
 			CDictObject* pTrailer = pXref->GetTrailer();
 			m_pTrailer->Copy(pTrailer);
 
-			CEncrypt* pEncrypt = NULL;
+			CEncrypt* pEncrypt = nullptr;
 			if (m_pEncryptDict)
 				pEncrypt = m_pEncryptDict->GetEncrypt();
 
@@ -2165,7 +2229,7 @@ namespace PdfWriter
 		CDictObject* pResources = (CDictObject*)m_pCurPage->GetResourcesItem();
 		if (!pResources)
 		{
-			pResources = new CResourcesDict(NULL, true, false);
+			pResources = new CResourcesDict(nullptr, true, false);
 			m_pCurPage->Add("Resources", pResources);
 		}
 		CDictObject* pProperties = (CDictObject*)pResources->Get("Properties");
@@ -2178,10 +2242,10 @@ namespace PdfWriter
 		if (pObj && pObj->GetType() != object_type_DICT)
 		{
 			pProperties->Remove("OShapes");
-			pObj = NULL;
+			pObj = nullptr;
 		}
 
-		CBinaryObject* sID = NULL;
+		CBinaryObject* sID = nullptr;
 		CArrayObject* pID = (CArrayObject*)m_pTrailer->Get("ID");
 		if (!pID)
 		{
@@ -2262,11 +2326,11 @@ namespace PdfWriter
 	}
 	CObjectBase* CDocument::FindObjByID(unsigned int nObjectId)
 	{
-		TXrefEntry* pRes = NULL;
+		TXrefEntry* pRes = nullptr;
 		if (m_pLastXref)
 			pRes = m_pLastXref->GetEntryByObjectId(nObjectId);
 		if (!pRes)
 			pRes = m_pXref->GetEntryByObjectId(nObjectId);
-		return pRes? pRes->pObject : NULL;
+		return pRes? pRes->pObject : nullptr;
 	}
 }

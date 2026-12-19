@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "Field.h"
 #include "Pages.h"
@@ -319,13 +334,13 @@ namespace PdfWriter
 
 		m_bShd = false;
 
-		m_pMK         = NULL;
-		m_pParent     = NULL;
-		m_pKids       = NULL;
-		m_pAppearance = NULL;
-		m_pFocus      = NULL;
-		m_pBlur       = NULL;
-		m_pFont       = NULL;
+		m_pMK         = nullptr;
+		m_pParent     = nullptr;
+		m_pKids       = nullptr;
+		m_pAppearance = nullptr;
+		m_pFocus      = nullptr;
+		m_pBlur       = nullptr;
+		m_pFont       = nullptr;
 	}
 	void CFieldBase::SetReadOnlyFlag(bool isReadOnly)
 	{
@@ -362,7 +377,7 @@ namespace PdfWriter
 
 		pAA = new CDictObject();
 		if (!pAA)
-			return NULL;
+			return nullptr;
 
 		Add("AA", pAA);
 		return pAA;
@@ -510,7 +525,7 @@ namespace PdfWriter
 
 		CResourcesDict* pFieldsResources = m_pDocument->GetFieldsResources();
 		
-		const char* sExtGrStateName = NULL;
+		const char* sExtGrStateName = nullptr;
 		if (fabs(dAlpha - 1.0) > 0.001)
 		{
 			CExtGrState* pExtGrState = m_pDocument->GetFillAlpha(dAlpha);
@@ -531,7 +546,7 @@ namespace PdfWriter
 		CAnnotAppearanceObject* pNormal  = m_pAppearance->GetNormal();
 		CResourcesDict* pFieldsResources = GetResourcesDict();
 
-		const char* sExtGrStateName = NULL;
+		const char* sExtGrStateName = nullptr;
 		if (fabs(dAlpha - 1.0) > 0.001)
 		{
 			CExtGrState* pExtGrState = m_pDocument->GetFillAlpha(dAlpha);
@@ -1020,7 +1035,7 @@ namespace PdfWriter
 	//----------------------------------------------------------------------------------------
 	CChoiceField::CChoiceField(CXref* pXref, CDocument* pDocument) : CFieldBase(pXref, pDocument)
 	{
-		m_pOpt = NULL;
+		m_pOpt = nullptr;
 
 		Add("FT", "Ch");
 	}
@@ -1255,7 +1270,7 @@ namespace PdfWriter
 		sDA.append(" Tf");
 		Add("DA", new CStringObject(sDA.c_str()));
 
-		const char* sExtGrStateName = NULL;
+		const char* sExtGrStateName = nullptr;
 		if (fabs(dAlpha - 1.0) > 0.001)
 		{
 			CExtGrState* pExtGrState = m_pDocument->GetFillAlpha(dAlpha);
@@ -1311,7 +1326,7 @@ namespace PdfWriter
 		sDA.append(" Tf");
 		Add("DA", new CStringObject(sDA.c_str()));
 
-		const char* sExtGrStateName = NULL;
+		const char* sExtGrStateName = nullptr;
 		if (fabs(dAlpha - 1.0) > 0.001)
 		{
 			CExtGrState* pExtGrState = m_pDocument->GetFillAlpha(dAlpha);
@@ -1332,15 +1347,15 @@ namespace PdfWriter
 		{
 			m_pMK->Add("CA", new CStringObject("4"));
 
-			pAppearance->GetYesN()->DrawSimpleText(L"4", NULL, 0, pFont, dFontSize, dX, dY, oColor.r, oColor.g, oColor.b, sExtGrStateName, dW, dH);
-			pAppearance->GetOffN()->DrawSimpleText(L"", NULL, 0, pFont, dFontSize, dX, dY, oColor.r, oColor.g, oColor.b, sExtGrStateName, dW, dH);
+			pAppearance->GetYesN()->DrawSimpleText(L"4", nullptr, 0, pFont, dFontSize, dX, dY, oColor.r, oColor.g, oColor.b, sExtGrStateName, dW, dH);
+			pAppearance->GetOffN()->DrawSimpleText(L"", nullptr, 0, pFont, dFontSize, dX, dY, oColor.r, oColor.g, oColor.b, sExtGrStateName, dW, dH);
 		}
 		else if (2 == nType)
 		{
 			m_pMK->Add("CA", new CStringObject("1"));
 
-			pAppearance->GetYesN()->DrawSimpleText(L"1", NULL, 0, pFont, dFontSize, dX, dY, oColor.r, oColor.g, oColor.b, sExtGrStateName, dW, dH);
-			pAppearance->GetOffN()->DrawSimpleText(L"", NULL, 0, pFont, dFontSize, dX, dY, oColor.r, oColor.g, oColor.b, sExtGrStateName, dW, dH);
+			pAppearance->GetYesN()->DrawSimpleText(L"1", nullptr, 0, pFont, dFontSize, dX, dY, oColor.r, oColor.g, oColor.b, sExtGrStateName, dW, dH);
+			pAppearance->GetOffN()->DrawSimpleText(L"", nullptr, 0, pFont, dFontSize, dX, dY, oColor.r, oColor.g, oColor.b, sExtGrStateName, dW, dH);
 		}
 
 	}
@@ -1367,7 +1382,7 @@ namespace PdfWriter
 	CCheckBoxField* CRadioGroupField::CreateKid(const wchar_t* wsChoiceName)
 	{
 		if (!m_pKids)
-			return NULL;
+			return nullptr;
 
 		std::string sName = wsChoiceName ? NSFile::CUtf8Converter::GetUtf8StringFromUnicode(wsChoiceName) : "Choice" + std::to_string(m_pKids->GetCount() + 1);
 		CCheckBoxField* pKid = new CCheckBoxField(m_pXref, m_pDocument, this, sName.c_str());
@@ -1388,8 +1403,8 @@ namespace PdfWriter
 	//----------------------------------------------------------------------------------------
 	CPictureField::CPictureField(CXref* pXref, CDocument* pDocument) : CFieldBase(pXref, pDocument)
 	{
-		m_pMK = NULL;
-		m_pIF = NULL;
+		m_pMK = nullptr;
+		m_pIF = nullptr;
 
 		Add("FT", "Btn");
 		SetFlag(true, 1 << 16);
@@ -1428,7 +1443,7 @@ namespace PdfWriter
 		SetConstantProportions(true);
 		SetShift(0.5, 0.5);
 
-		m_pResources = NULL;
+		m_pResources = nullptr;
 	}
 	void CPictureField::SetFieldName(const std::string& sName, bool isSkipCheck)
 	{
@@ -1619,7 +1634,7 @@ namespace PdfWriter
 			return;
 		Add("V", m_pSig);
 		Add("FT", "Sig");
-		m_pResources = NULL;
+		m_pResources = nullptr;
 	}
 	void CSignatureField::SetLocation(const std::wstring& wsValue)
 	{
@@ -1792,11 +1807,11 @@ namespace PdfWriter
 	{
 		m_pXref  = pXref;
 		m_pField = pField;
-		m_pAnnot = NULL;
+		m_pAnnot = nullptr;
 
 		m_pNormal   = new CAnnotAppearanceObject(pXref, pField);
-		m_pRollover = NULL;
-		m_pDown     = NULL;
+		m_pRollover = nullptr;
+		m_pDown     = nullptr;
 
 		Add("N", m_pNormal);
 	}
@@ -1804,11 +1819,11 @@ namespace PdfWriter
 	{
 		m_pXref  = pXref;
 		m_pAnnot = pAnnot;
-		m_pField = NULL;
+		m_pField = nullptr;
 
-		m_pNormal   = NULL;
-		m_pRollover = NULL;
-		m_pDown     = NULL;
+		m_pNormal   = nullptr;
+		m_pRollover = nullptr;
+		m_pDown     = nullptr;
 	}
 	CAnnotAppearanceObject* CAnnotAppearance::GetNormal(CResourcesDict* pResources)
 	{
@@ -1912,8 +1927,8 @@ namespace PdfWriter
 	//----------------------------------------------------------------------------------------
 	void CAnnotAppearanceObject::Init(CXref* pXref, CResourcesDict* pResources)
 	{
-		m_pXref     = pXref ? pXref : NULL;
-		m_pFont     = NULL;
+		m_pXref     = pXref ? pXref : nullptr;
+		m_pFont     = nullptr;
 		m_dFontSize = 10.0;
 		m_bStart    = true;
 
@@ -1934,7 +1949,7 @@ namespace PdfWriter
 	{
 		Init(pXref, pField->GetResourcesDict());
 		m_pField = pField;
-		m_pAnnot = NULL;
+		m_pAnnot = nullptr;
 
 		CArrayObject* pArray = new CArrayObject();
 		if (!pArray)
@@ -1950,7 +1965,7 @@ namespace PdfWriter
 	{
 		Init(pXRef, pResources ? pResources : pAnnot->GetDocument()->GetFieldsResources());
 		m_pAnnot = pAnnot;
-		m_pField = NULL;
+		m_pField = nullptr;
 
 		if (pAnnot->GetAnnotationType() == EAnnotType::AnnotWidget)
 		{
@@ -1984,7 +1999,7 @@ namespace PdfWriter
 		if (!m_pStream)
 			return;
 
-		CWidgetAnnotation* pAnnot = NULL;
+		CWidgetAnnotation* pAnnot = nullptr;
 		if (m_pAnnot)
 			pAnnot = (CWidgetAnnotation*)m_pAnnot;
 
@@ -2219,7 +2234,7 @@ namespace PdfWriter
 		if (!m_pStream || !pResources)
 			return;
 
-		CWidgetAnnotation* pAnnot = NULL;
+		CWidgetAnnotation* pAnnot = nullptr;
 		if (m_pAnnot)
 			pAnnot = (CWidgetAnnotation*)m_pAnnot;
 
@@ -2818,7 +2833,7 @@ namespace PdfWriter
 				unsigned char unByte[2] = {static_cast<unsigned char>((pCodes[unIndex] >> 8) & 0xFF), static_cast<unsigned char>(pCodes[unIndex] & 0xFF)};
 				m_pStream->WriteChar('[');
 				m_pStream->WriteChar('<');
-				m_pStream->WriteBinary(unByte, 2, NULL);
+				m_pStream->WriteBinary(unByte, 2, nullptr);
 				m_pStream->WriteChar('>');
 				m_pStream->WriteStr("]TJ\012");
 
@@ -2871,7 +2886,7 @@ namespace PdfWriter
 
 				unsigned char unByte[2] = {static_cast<unsigned char>((pCodes[unIndex] >> 8) & 0xFF), static_cast<unsigned char>(pCodes[unIndex] & 0xFF)};
 				m_pStream->WriteChar('<');
-				m_pStream->WriteBinary(unByte, 2, NULL);
+				m_pStream->WriteBinary(unByte, 2, nullptr);
 				m_pStream->WriteChar('>');
 				m_pStream->WriteStr(" Tj\012");
 			}

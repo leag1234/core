@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "RendererOutputDev.h"
@@ -226,14 +241,14 @@ public:
 
 	CMemoryFontStream()
 	{
-		m_pData = NULL;
+		m_pData = nullptr;
 		m_nSize = 0;
 		m_nPos = 0;
 		m_bIsAttach = false;
 	}
 	~CMemoryFontStream()
 	{
-		if (NULL != m_pData && !m_bIsAttach)
+		if (nullptr != m_pData && !m_bIsAttach)
 			RELEASEARRAYOBJECTS(m_pData);
 	}
 
@@ -329,7 +344,7 @@ namespace PdfReader
 	{
 		CTemporaryCS* pCS = new CTemporaryCS(&m_oCS);
 
-		bool bResult = (NULL != (pEntry = Lookup(oRef)));
+		bool bResult = (nullptr != (pEntry = Lookup(oRef)));
 
 		if (bResult)
 		{
@@ -346,7 +361,7 @@ namespace PdfReader
 	{
 		CTemporaryCS* pCS = new CTemporaryCS(&m_oCS);
 
-		bool bResult = (NULL != ((*ppEntry) = Lookup(oRef)));
+		bool bResult = (nullptr != ((*ppEntry) = Lookup(oRef)));
 
 		if (bResult)
 		{
@@ -357,7 +372,7 @@ namespace PdfReader
 
 		if (!bResult)
 		{
-			(*ppEntry) = Add(oRef, std::wstring(), NULL, NULL, 0, 0);
+			(*ppEntry) = Add(oRef, std::wstring(), nullptr, nullptr, 0, 0);
 			(*ppEntry)->bAvailable = false;
 		}
 
@@ -389,7 +404,7 @@ namespace PdfReader
 		if (m_oFontMap.end() != oPos)
 		{
 			TFontEntry* pEntry = oPos->second;
-			if (NULL != pEntry)
+			if (nullptr != pEntry)
 			{
 				MemUtilsFree(pEntry->pCodeToGID);
 				MemUtilsFree(pEntry->pCodeToUnicode);
@@ -403,7 +418,7 @@ namespace PdfReader
 		for (auto const &oIt : m_oFontMap)
 		{
 			TFontEntry* pEntry = oIt.second;
-			if (NULL != pEntry)
+			if (nullptr != pEntry)
 			{
 				MemUtilsFree(pEntry->pCodeToGID);
 				MemUtilsFree(pEntry->pCodeToUnicode);
@@ -415,7 +430,7 @@ namespace PdfReader
 	bool CPdfFontList::GetFont(Ref* pRef, TFontEntry* pEntry)
 	{
 		TFontEntry* pFindEntry = Lookup(*pRef);
-		if (NULL == pFindEntry)
+		if (nullptr == pFindEntry)
 			return false;
 
 		*pEntry = *pFindEntry;
@@ -424,7 +439,7 @@ namespace PdfReader
 	TFontEntry* CPdfFontList::Lookup(Ref& oRef)
 	{
 		std::map<Ref, TFontEntry*>::const_iterator oPos = m_oFontMap.find(oRef);
-		return m_oFontMap.end() == oPos ? NULL : oPos->second;
+		return m_oFontMap.end() == oPos ? nullptr : oPos->second;
 	}
 	void CPdfFontList::Add(Ref& oRef, TFontEntry* pFontEntry)
 	{
@@ -448,7 +463,7 @@ namespace PdfReader
 		m_lRendererType = c_nUnknownRenderer;
 		m_pRenderer     = pRenderer;
 
-		if (NULL != m_pRenderer)
+		if (nullptr != m_pRenderer)
 		{
 			m_pRenderer->put_PenColor(0);
 			m_pRenderer->put_PenAlpha(255);
@@ -461,15 +476,15 @@ namespace PdfReader
 			m_pRenderer->get_Type(&m_lRendererType);
 		}
 
-		m_pXref = NULL;
-		m_pbBreak = NULL;
-		m_pSoftMask = NULL;
+		m_pXref = nullptr;
+		m_pbBreak = nullptr;
+		m_pSoftMask = nullptr;
 
 		m_bDrawOnlyText = false;
 	}
 	RendererOutputDev::~RendererOutputDev()
 	{
-		m_pRenderer = NULL;
+		m_pRenderer = nullptr;
 		RELEASEINTERFACE(m_pSoftMask);
 	}
 	void RendererOutputDev::startPage(int nPageIndex, GfxState* pGState)
@@ -543,7 +558,7 @@ namespace PdfReader
 	}
 	void RendererOutputDev::updateLineDash(GfxState* pGState)
 	{
-		double* pDash  = NULL;
+		double* pDash  = nullptr;
 		int     nSize  = 0;
 		double  dStart = 0;
 		pGState->getLineDash(&pDash, &nSize, &dStart);
@@ -733,7 +748,7 @@ namespace PdfReader
 	}
 	NSFonts::CFontInfo* RendererOutputDev::GetFontByParams(XRef* pXref, NSFonts::IFontManager* pFontManager, GfxFont* pFont, std::wstring& wsFontBaseName)
 	{
-		NSFonts::CFontInfo* pFontInfo = NULL;
+		NSFonts::CFontInfo* pFontInfo = nullptr;
 		if (!pFontManager)
 			return pFontInfo;
 
@@ -858,7 +873,7 @@ namespace PdfReader
 	{
 		wsFileName = L"";
 		wsFontName = L"";
-		TFontEntry* pEntry = NULL;
+		TFontEntry* pEntry = nullptr;
 		// MEMERR string dealocation pEntry
 		if (!pFontList->Find2((*pFont->getID()), &pEntry))
 		{
@@ -875,7 +890,7 @@ namespace PdfReader
 			std::wstring wsFontBaseName = NSStrings::GetStringFromUTF32(pFont->getName());
 			if (wsFontBaseName.empty())
 				wsFontBaseName = L"Helvetica";
-			const BYTE* pData14 = NULL;
+			const BYTE* pData14 = nullptr;
 			unsigned int nSize14 = 0;
 #ifdef FONTS_USE_ONLY_MEMORY_STREAMS
 			CMemoryFontStream oMemoryFontStream;
@@ -907,9 +922,9 @@ namespace PdfReader
 					wsTempFileName = NSFonts::NSApplicationFontStream::GetGlobalMemoryStorage()->GenerateId();
 				}
 #else
-				FILE* pTempFile = NULL;
+				FILE* pTempFile = nullptr;
 				if (!NSFile::CFileBinary::OpenTempFile(&wsTempFileName, &pTempFile, L"wb", (wchar_t*)wsExt.c_str(),
-													   (wchar_t*)((GlobalParamsAdaptor*)globalParams)->GetTempFolder().c_str(), NULL))
+													   (wchar_t*)((GlobalParamsAdaptor*)globalParams)->GetTempFolder().c_str(), nullptr))
 				{
 					if (L"" != wsTempFileName)
 						NSFile::CFileBinary::Remove(wsTempFileName);
@@ -1146,9 +1161,9 @@ namespace PdfReader
 #ifndef FONTS_USE_ONLY_MEMORY_STREAMS
 			else if (PdfReader::GetBaseFont(wsFontBaseName, pData14, nSize14))
 			{
-				FILE* pFile = NULL;
+				FILE* pFile = nullptr;
 				if (!NSFile::CFileBinary::OpenTempFile(&wsTempFileName, &pFile, L"wb", L".base",
-													   (wchar_t*)((GlobalParamsAdaptor*)globalParams)->GetTempFolder().c_str(), NULL))
+													   (wchar_t*)((GlobalParamsAdaptor*)globalParams)->GetTempFolder().c_str(), nullptr))
 				{
 					if (!wsTempFileName.empty())
 						NSFile::CFileBinary::Remove(wsTempFileName);
@@ -1169,7 +1184,7 @@ namespace PdfReader
 #else
 			else if ([&oMemoryFontStream, wsFontBaseName]()
 			{
-				const BYTE* pData14 = NULL;
+				const BYTE* pData14 = nullptr;
 				unsigned int nSize14 = 0;
 				if (PdfReader::GetBaseFont(wsFontBaseName, pData14, nSize14))
 				{
@@ -1219,10 +1234,10 @@ namespace PdfReader
 				}
 			}
 			// Here we load encodings
-			int* pCodeToGID = NULL, *pCodeToUnicode = NULL;
+			int* pCodeToGID = nullptr, *pCodeToUnicode = nullptr;
 			int nLen = 0;
-			FoFiTrueType* pTTFontFile  = NULL;
-			FoFiType1C*   pT1CFontFile = NULL;
+			FoFiTrueType* pTTFontFile  = nullptr;
+			FoFiType1C*   pT1CFontFile = nullptr;
 #ifdef FONTS_USE_ONLY_MEMORY_STREAMS
 			FoFiIdentifierType fofiType = FoFiIdentifier::identifyStream(&readFromMemoryStream, &oMemoryFontStream);
 			oMemoryFontStream.toStart();
@@ -1236,7 +1251,7 @@ namespace PdfReader
 			case fontType1C:
 			case fontType1COT:
 			{
-				Gfx8BitFont* pFont8bit = NULL;
+				Gfx8BitFont* pFont8bit = nullptr;
 				if (fofiType == fofiIdTrueType)
 				{
 #ifdef FONTS_USE_ONLY_MEMORY_STREAMS
@@ -1251,11 +1266,11 @@ namespace PdfReader
 						nLen = 256;
 
 						delete pTTFontFile;
-						pTTFontFile = NULL;
+						pTTFontFile = nullptr;
 					}
 					else
 					{
-						pCodeToGID = NULL;
+						pCodeToGID = nullptr;
 						nLen = 0;
 					}
 				}
@@ -1277,7 +1292,7 @@ namespace PdfReader
 					for (int nIndex = 0; nIndex < 256; ++nIndex)
 					{
 						pCodeToGID[nIndex] = 0;
-						char* sName = NULL;
+						char* sName = nullptr;
 						if ((sName = ppEncoding[nIndex]))
 						{
 							unsigned short ushGID = pFontManager->GetNameIndex(AStringToWString(sName));
@@ -1311,7 +1326,7 @@ namespace PdfReader
 						for (int nIndex = 0; nIndex < 256; ++nIndex)
 						{
 							pCodeToGID[nIndex] = 0;
-							char* sName = NULL;
+							char* sName = nullptr;
 							if ((sName = ppEncoding[nIndex]))
 							{
 								unsigned short ushGID = pFontManager->GetNameIndex(AStringToWString(sName));
@@ -1333,16 +1348,16 @@ namespace PdfReader
 					nLen = 256;
 
 					delete pTTFontFile;
-					pTTFontFile = NULL;
+					pTTFontFile = nullptr;
 				}
 				else
 				{
-					pCodeToGID = NULL;
+					pCodeToGID = nullptr;
 					nLen       = 0;
 
 					if (pFontManager->LoadFontFromFile(wsFileName, 0, 10, 72, 72))
 					{
-						INT* pCodes = NULL;
+						INT* pCodes = nullptr;
 						nLen = 256;
 						pCodeToGID = (int*)MemUtilsMallocArray(nLen, sizeof(int));
 						for (int nCode = 0; nCode < nLen; ++nCode)
@@ -1390,7 +1405,7 @@ namespace PdfReader
 					nLen = 0;
 				}
 				*/
-				pCodeToGID = NULL;
+				pCodeToGID = nullptr;
 				nLen = 0;
 				break;
 			}
@@ -1425,15 +1440,15 @@ namespace PdfReader
 					}
 					else
 					{
-						pCodeToGID = NULL;
+						pCodeToGID = nullptr;
 						nLen = 0;
 					}
 					delete pTTFontFile;
-					pTTFontFile = NULL;
+					pTTFontFile = nullptr;
 				}
 				else
 				{
-					pCodeToGID = NULL;
+					pCodeToGID = nullptr;
 					nLen = 0;
 				}
 				break;
@@ -1444,11 +1459,11 @@ namespace PdfReader
 				// Creating a CID-to-GID map
 				// If our font wasn't embedded and was selected and there is a ToUnicode map, then use it to read GIDs for Unicode values from the file.
 				// For built-in fonts we use the CIDtoGID map
-				pCodeToGID = NULL;
+				pCodeToGID = nullptr;
 				nLen = 0;
 				if (L"" != wsFileName && bFontSubstitution)
 				{
-					CharCodeToUnicode* pCodeToUnicode = NULL;
+					CharCodeToUnicode* pCodeToUnicode = nullptr;
 					if ((pCodeToUnicode = ((GfxCIDFont*)pFont)->getToUnicode()))
 					{
 #ifdef FONTS_USE_ONLY_MEMORY_STREAMS
@@ -1493,7 +1508,7 @@ namespace PdfReader
 								}
 							}
 							delete pTTFontFile;
-							pTTFontFile = NULL;
+							pTTFontFile = nullptr;
 						}
 						pCodeToUnicode->decRefCnt();
 					}
@@ -1526,7 +1541,7 @@ namespace PdfReader
 			{
 				GfxCIDFont* pCIDFont = (GfxCIDFont*)pFont;
 				CharCodeToUnicode* pToUnicode = pCIDFont->getToUnicode();
-				if (NULL != pToUnicode)
+				if (nullptr != pToUnicode)
 				{
 					nToUnicodeLen = pToUnicode->getLength();
 					pCodeToUnicode = (int*)MemUtilsMallocArray(nToUnicodeLen, sizeof(int));
@@ -1551,7 +1566,7 @@ namespace PdfReader
 				// memory troubles here
 
 				CharCodeToUnicode* pToUnicode = ((Gfx8BitFont*)pFont)->getToUnicode();
-				if (NULL != pToUnicode)
+				if (nullptr != pToUnicode)
 				{
 					nToUnicodeLen = pToUnicode->getLength();
 					pCodeToUnicode = (int*)MemUtilsMallocArray(nToUnicodeLen, sizeof(int));//literally here
@@ -1589,7 +1604,7 @@ namespace PdfReader
 			pEntry->bFontSubstitution = bFontSubstitution;
 			pEntry->bIsIdentity = pFont->isCIDFont() == gTrue ? ((GfxCIDFont*)pFont)->usesIdentityEncoding() || ((GfxCIDFont*)pFont)->usesIdentityCIDToGID() || ((GfxCIDFont*)pFont)->ctuUsesCharCodeToUnicode() || pFont->getType() == fontCIDType0C : false;
 		}
-		else if (NULL != pEntry)
+		else if (nullptr != pEntry)
 		{
 			wsFileName = pEntry->wsFilePath;
 			wsFontName = pEntry->wsFontName;
@@ -1674,8 +1689,7 @@ namespace PdfReader
 
 		m_pRenderer->EndCommand(c_nPathType);
 	}
-	void RendererOutputDev::tilingPatternFill(GfxState* pGState, Gfx* gfx, Object* pStream, int nPaintType, int nTilingType, Dict* pResourcesDict, double* pMatrix, double* pBBox,
-											  int nX0, int nY0, int nX1, int nY1, double dXStep, double dYStep)
+	void RendererOutputDev::tilingPatternFill(GfxState* pGState, Gfx* gfx, Object* pStream, int nPaintType, int nTilingType, Dict* pResourcesDict, double* pMatrix, double* pBBox, int nX0, int nY0, int nX1, int nY1, double dXStep, double dYStep)
 	{
 		if (m_bDrawOnlyText)
 			return;
@@ -1703,8 +1717,14 @@ namespace PdfReader
 		int nWidth  = round(dWidth);
 		int nHeight = round(dHeight);
 
-		BYTE* pBgraData = new BYTE[nWidth * nHeight * 4];
-		memset(pBgraData, 0, nWidth * nHeight * 4);
+		if (nWidth <= 0 || nHeight <= 0)
+			return;
+
+		const size_t nBufSize = 4 * static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight);
+		BYTE* pBgraData = new(std::nothrow) BYTE[nBufSize];
+		if (!pBgraData)
+			return;
+		memset(pBgraData, 0, nBufSize);
 
 		CBgraFrame* pFrame = new CBgraFrame();
 		pFrame->put_Data(pBgraData);
@@ -1729,7 +1749,7 @@ namespace PdfReader
 		RendererOutputDev* m_pRendererOut = new RendererOutputDev(pRenderer, m_pFontManager, m_pFontList);
 		m_pRendererOut->NewPDF(gfx->getDoc()->getXRef());
 
-		Gfx* m_gfx = new Gfx(gfx->getDoc(), m_pRendererOut, -1, pResourcesDict, dDpiX, dDpiY, &box, NULL, 0);
+		Gfx* m_gfx = new Gfx(gfx->getDoc(), m_pRendererOut, -1, pResourcesDict, dDpiX, dDpiY, &box, nullptr, 0);
 		m_gfx->display(pStream);
 
 		pFrame->ClearNoAttack();
@@ -1773,7 +1793,7 @@ namespace PdfReader
 		m_pRenderer->PathCommandEnd();
 		m_pRenderer->EndCommand(c_nImageType);
 		m_pRenderer->put_BrushType(brush);
-		m_pRenderer->put_BrushTextureImage(NULL);
+		m_pRenderer->put_BrushTextureImage(nullptr);
 
 		pGState->clearPath();
 		RELEASEINTERFACE(oImage);
@@ -1883,7 +1903,7 @@ namespace PdfReader
 
 			NSGraphics::IGraphicsRenderer* GRenderer = dynamic_cast<NSGraphics::IGraphicsRenderer*>(m_pRenderer);
 			if (GRenderer)
-				GRenderer->SetSoftMask(NULL);
+				GRenderer->SetSoftMask(nullptr);
 
 			m_pRenderer->BeginCommand(c_nLayerType);
 
@@ -2361,7 +2381,7 @@ namespace PdfReader
 	void RendererOutputDev::drawString(GfxState* pGState, GString* seString)
 	{
 		// Checking the presence of a list of fonts
-		if (NULL == m_pFontList)
+		if (nullptr == m_pFontList)
 			return;
 
 		// Checking the presence of the current font
@@ -2384,13 +2404,13 @@ namespace PdfReader
 		{
 			int nChar = seString->getChar(nIndex);
 
-			if (NULL != oEntry.pCodeToUnicode)
+			if (nullptr != oEntry.pCodeToUnicode)
 			{
 				unsigned short unUnicode = oEntry.pCodeToUnicode[nChar];
 				wsUnicodeText += (wchar_t(unUnicode));
 			}
 
-			if (NULL != oEntry.pCodeToGID)
+			if (nullptr != oEntry.pCodeToGID)
 				pGids[nIndex] = oEntry.pCodeToGID[nChar];
 			else
 				pGids[nIndex] = (0 == nChar ? 65534 : nChar);
@@ -2403,7 +2423,7 @@ namespace PdfReader
 	void RendererOutputDev::drawChar(GfxState* pGState, double dX, double dY, double dDx, double dDy, double dOriginX, double dOriginY, CharCode nCode, int nBytesCount, Unicode* pUnicode, int nUnicodeLen)
 	{
 		// Checking the presence of a list of fonts
-		if (NULL == m_pFontList)
+		if (nullptr == m_pFontList)
 			return;
 
 		// Checking the presence of the current font
@@ -2492,7 +2512,7 @@ namespace PdfReader
 		std::wstring wsUnicodeText;
 
 		bool isCIDFont = pFont->isCIDFont() == gTrue;
-		if (NULL != oEntry.pCodeToUnicode && nCode < oEntry.unLenUnicode && oEntry.pCodeToUnicode[nCode])
+		if (nullptr != oEntry.pCodeToUnicode && nCode < oEntry.unLenUnicode && oEntry.pCodeToUnicode[nCode])
 		{
 			int unUnicode = oEntry.pCodeToUnicode[nCode];
 			wsUnicodeText = NSStringExt::CConverter::GetUnicodeFromUTF32((const unsigned int*)(&unUnicode), 1);
@@ -2516,7 +2536,7 @@ namespace PdfReader
 
 		unsigned int unGidsCount = 0;
 		unsigned int unGid       = 0;
-		if (NULL != oEntry.pCodeToGID && nCode < oEntry.unLenGID && oEntry.pCodeToGID[nCode])
+		if (nullptr != oEntry.pCodeToGID && nCode < oEntry.unLenGID && oEntry.pCodeToGID[nCode])
 		{
 			unGid = oEntry.pCodeToGID[nCode];
 			unGidsCount = 1;
@@ -2744,10 +2764,7 @@ namespace PdfReader
 		if (m_bDrawOnlyText || pGState->getFillColorSpace()->isNonMarking())
 			return;
 
-		int nBufferSize = 4 * nWidth * nHeight;
-		if (nBufferSize < 1)
-			return;
-
+		const size_t nBufferSize = 4 * static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight);
 		BYTE* pBufferPtr = new(std::nothrow) BYTE[nBufferSize];
 		if (!pBufferPtr)
 			return;
@@ -2758,6 +2775,8 @@ namespace PdfReader
 		// Writing data to pBufferPtr
 		ImageStream* pImageStream = new ImageStream(pStream, nWidth, 1, 1);
 		pImageStream->reset();
+
+		int nCheckWidth = std::min(nWidth, pImageStream->getVals());
 
 		GfxColorSpace* pColorSpace = pGState->getFillColorSpace();
 		GfxRGB oRGB;
@@ -2772,10 +2791,26 @@ namespace PdfReader
 		for (int nY = nHeight - 1; nY >= 0; --nY)
 		{
 			BYTE* pMask = pImageStream->getLine();
-			int nIndex = 4 * nY * nWidth;
-			for (int nX = 0; nX < nWidth; ++nX)
+			size_t nRowStart = 4 * static_cast<size_t>(nY) * static_cast<size_t>(nWidth);
+
+			if (!pMask)
+			{
+				for (int nX = 0; nX < nWidth; ++nX)
+				{
+					size_t nIndex = nRowStart + static_cast<size_t>(nX) * 4;
+					pBufferPtr[nIndex + 0] = 255;
+					pBufferPtr[nIndex + 1] = 255;
+					pBufferPtr[nIndex + 2] = 255;
+					pBufferPtr[nIndex + 3] = 0;
+				}
+				continue;
+			}
+
+			int nX = 0;
+			for (; nX < nCheckWidth; ++nX)
 			{
 				BYTE unPixel = *pMask++ ^ nInvert;
+				size_t nIndex = nRowStart + static_cast<size_t>(nX) * 4;
 				if (unPixel)
 				{
 					pBufferPtr[nIndex + 0] = 255;
@@ -2792,6 +2827,15 @@ namespace PdfReader
 				}
 				nIndex += 4;
 			}
+
+			for (; nX < nWidth; ++nX)
+			{
+				size_t nIndex = nRowStart + static_cast<size_t>(nX) * 4;
+				pBufferPtr[nIndex + 0] = 255;
+				pBufferPtr[nIndex + 1] = 255;
+				pBufferPtr[nIndex + 2] = 255;
+				pBufferPtr[nIndex + 3] = 0;
+			}
 		}
 
 		delete pImageStream;
@@ -2804,11 +2848,11 @@ namespace PdfReader
 		// arrMattrix = |0 -1  0| * |pCTM[2] pCTM[3] 0|
 		//              |0  1  1|   |pCTM[4] pCTM[5] 1|
 
-		arrMatrix[0] = pCTM[0];
+		arrMatrix[0] =  pCTM[0];
 		arrMatrix[1] = -pCTM[1];
 		arrMatrix[2] = -pCTM[2];
-		arrMatrix[3] = pCTM[3];
-		arrMatrix[4] = pCTM[2] + pCTM[4];
+		arrMatrix[3] =  pCTM[3];
+		arrMatrix[4] =  pCTM[2] + pCTM[4];
 		arrMatrix[5] = -(pCTM[3] + pCTM[5]) + pGState->getPageHeight();
 
 		double dShiftX = 0, dShiftY = 0;
@@ -2820,10 +2864,10 @@ namespace PdfReader
 		if (m_bDrawOnlyText || pGState->getFillColorSpace()->isNonMarking())
 			return;
 
-		int nBufferSize = 4 * nWidth * nHeight;
-		if (nBufferSize < 1)
+		if (nWidth <= 0 || nHeight <= 0)
 			return;
 
+		const size_t nBufferSize = 4 * static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight);
 		BYTE* pBufferPtr = new(std::nothrow) BYTE[nBufferSize];
 		if (!pBufferPtr)
 			return;
@@ -2837,6 +2881,8 @@ namespace PdfReader
 		// Writing data to pBufferPtr
 		ImageStream* pImageStream = new ImageStream(pStream, nWidth, 1, 1);
 		pImageStream->reset();
+
+		int nCheckWidth = std::min(nWidth, pImageStream->getVals());
 
 		GfxColorSpace* pColorSpace = pGState->getFillColorSpace();
 		GfxRGB oRGB;
@@ -2853,16 +2899,32 @@ namespace PdfReader
 		BYTE r = colToByte(oRGB.r);
 		BYTE g = colToByte(oRGB.g);
 		BYTE b = colToByte(oRGB.b);
-		BYTE unAlpha = std::min(255, std::max(0, int(pGState->getFillOpacity() * 255)));
+		BYTE unAlpha = (BYTE)std::min(255, std::max(0, int(pGState->getFillOpacity() * 255)));
 		int nInvert = bInvert ? 1 : 0;
 
 		for (int nY = nHeight - 1; nY >= 0; --nY)
 		{
 			BYTE* pMask = pImageStream->getLine();
-			int nIndex = 4 * nY * nWidth;
-			for (int nX = 0; nX < nWidth; ++nX)
+			size_t nRowStart = 4 * static_cast<size_t>(nY) * static_cast<size_t>(nWidth);
+
+			if (!pMask)
+			{
+				for (int nX = 0; nX < nWidth; ++nX)
+				{
+					size_t nIndex = nRowStart + static_cast<size_t>(nX) * 4;
+					pBufferPtr[nIndex + 0] = 255;
+					pBufferPtr[nIndex + 1] = 255;
+					pBufferPtr[nIndex + 2] = 255;
+					pBufferPtr[nIndex + 3] = 0;
+				}
+				continue;
+			}
+
+			int nX = 0;
+			for (; nX < nCheckWidth; ++nX)
 			{
 				BYTE unPixel = *pMask++ ^ nInvert;
+				size_t nIndex = nRowStart + static_cast<size_t>(nX) * 4;
 				if (unPixel)
 				{
 					pBufferPtr[nIndex + 0] = 255;
@@ -2879,6 +2941,15 @@ namespace PdfReader
 				}
 				nIndex += 4;
 			}
+
+			for (; nX < nWidth; ++nX)
+			{
+				size_t nIndex = nRowStart + static_cast<size_t>(nX) * 4;
+				pBufferPtr[nIndex + 0] = 255;
+				pBufferPtr[nIndex + 1] = 255;
+				pBufferPtr[nIndex + 2] = 255;
+				pBufferPtr[nIndex + 3] = 0;
+			}
 		}
 
 		delete pImageStream;
@@ -2891,18 +2962,18 @@ namespace PdfReader
 		// arrMattrix = |0 -1  0| * |pCTM[2] pCTM[3] 0|
 		//              |0  1  1|   |pCTM[4] pCTM[5] 1|
 
-		arrMatrix[0] = pCTM[0];
+		arrMatrix[0] =  pCTM[0];
 		arrMatrix[1] = -pCTM[1];
 		arrMatrix[2] = -pCTM[2];
-		arrMatrix[3] = pCTM[3];
-		arrMatrix[4] = pCTM[2] + pCTM[4];
+		arrMatrix[3] =  pCTM[3];
+		arrMatrix[4] =  pCTM[2] + pCTM[4];
 		arrMatrix[5] = -(pCTM[3] + pCTM[5]) + pGState->getPageHeight();
 
 		double dShiftX = 0, dShiftY = 0;
 		DoTransform(arrMatrix, &dShiftX, &dShiftY, true);
 		m_pRenderer->DrawImage(&oImage, dShiftX, dShiftY, PDFCoordsToMM(1), PDFCoordsToMM(1));
 
-		setSoftMask(pGState, bbox, 0, NULL, NULL);
+		setSoftMask(pGState, bbox, 0, nullptr, nullptr);
 	}
 
 	OO_INLINE bool CheckMask(const int& nComponentsCount, const int* pMaskColors, const BYTE* pLine)
@@ -2920,16 +2991,16 @@ namespace PdfReader
 	}
 	BYTE* BufferFromImageStream(GfxState* pGState, Stream* pStream, int nWidth, int nHeight, GfxImageColorMap* pColorMap, int* pMaskColors)
 	{
-		int nBufferSize = 4 * nWidth * nHeight;
-		if (nBufferSize < 1)
-			return NULL;
+		if (nWidth <= 0 || nHeight <= 0 || !pColorMap || !pGState)
+			return nullptr;
 
+		const size_t nBufferSize = 4 * static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight);
 		BYTE* pBufferPtr = new(std::nothrow) BYTE[nBufferSize];
 		if (!pBufferPtr)
-			return NULL;
+			return nullptr;
 
 		int nComponentsCount = pColorMap->getNumPixelComps();
-		BYTE unAlpha = std::min(255, std::max(0, int(pGState->getFillOpacity() * 255)));
+		BYTE unAlpha = (BYTE)std::min(255, std::max(0, int(pGState->getFillOpacity() * 255)));
 
 		// Writing data to pBufferPtr
 		ImageStream* pImageStream = new ImageStream(pStream, nWidth, nComponentsCount, pColorMap->getBits());
@@ -2948,7 +3019,7 @@ namespace PdfReader
 		for (int nY = nHeight - 1; nY >= 0; --nY)
 		{
 			BYTE* pLine = pImageStream->getLine();
-			BYTE* pLineDst = pBufferPtr + 4 * nWidth * nY;
+			BYTE* pLineDst = pBufferPtr + 4 * static_cast<size_t>(nWidth) * static_cast<size_t>(nY);
 
 			if (!pLine)
 			{
@@ -3062,11 +3133,11 @@ namespace PdfReader
 		//             |1  0  0|   |pCTM[0] pCTM[1] 0|
 		// arrMatrix = |0 -1  0| * |pCTM[2] pCTM[3] 0|
 		//             |0  1  1|   |pCTM[4] pCTM[5] 1|
-		arrMatrix[0] = pCTM[0];
+		arrMatrix[0] =  pCTM[0];
 		arrMatrix[1] = -pCTM[1];
 		arrMatrix[2] = -pCTM[2];
-		arrMatrix[3] = pCTM[3];
-		arrMatrix[4] = pCTM[2] + pCTM[4];
+		arrMatrix[3] =  pCTM[3];
+		arrMatrix[4] =  pCTM[2] + pCTM[4];
 		arrMatrix[5] = -(pCTM[3] + pCTM[5]) + pGState->getPageHeight();
 
 		double dShiftX = 0, dShiftY = 0;
@@ -3079,7 +3150,10 @@ namespace PdfReader
 			return;
 
 		if (nMaskWidth <= 0 || nMaskHeight <= 0)
-			drawImage(pGState, gfx, pRef, pStream, nWidth, nHeight, pColorMap, NULL, false, interpolate);
+		{
+			drawImage(pGState, gfx, pRef, pStream, nWidth, nHeight, pColorMap, nullptr, false, interpolate);
+			return;
+		}
 
 		if (nMaskWidth > nWidth || nMaskHeight > nHeight)
 		{
@@ -3097,17 +3171,14 @@ namespace PdfReader
 			maskColorMap = new GfxImageColorMap(1, &maskDecode, new GfxDeviceGrayColorSpace());
 			maskDecode.free();
 			drawSoftMaskedImage(pGState, gfx, pRef, pStream, nWidth, nHeight,
-								pColorMap, pStreamRef, pMaskStream, nMaskWidth, nMaskHeight, maskColorMap, NULL, interpolate);
+								pColorMap, pStreamRef, pMaskStream, nMaskWidth, nMaskHeight, maskColorMap, nullptr, interpolate);
 			delete maskColorMap;
 			return;
 		}
 
 		double dPageHeight = pGState->getPageHeight();
 
-		int nBufferSize = 4 * nWidth * nHeight;
-		if (nBufferSize < 1)
-			return;
-
+		const size_t nBufferSize = 4 * static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight);
 		BYTE* pBufferPtr = new(std::nothrow) BYTE[nBufferSize];
 		if (!pBufferPtr)
 			return;
@@ -3124,7 +3195,8 @@ namespace PdfReader
 		BYTE unAlpha = std::min(255, std::max(0, int(pGState->getFillOpacity() * 255)));
 		if (nWidth != nMaskWidth || nHeight != nMaskHeight)
 		{
-			BYTE* pMaskBuffer = new(std::nothrow) BYTE[nMaskWidth * nMaskHeight];
+			const size_t nMaskBufSize = static_cast<size_t>(nMaskWidth) * static_cast<size_t>(nMaskHeight);
+			BYTE* pMaskBuffer = new(std::nothrow) BYTE[nMaskBufSize];
 			if (!pMaskBuffer)
 			{
 				delete pMask;
@@ -3135,7 +3207,7 @@ namespace PdfReader
 			BYTE unMask = 0;
 			for (int nY = nMaskHeight - 1; nY >= 0; nY--)
 			{
-				int nIndex = nY * nMaskWidth;
+				size_t nIndex = static_cast<size_t>(nY) * static_cast<size_t>(nMaskWidth);
 				for (int nX = 0; nX < nMaskWidth; nX++)
 				{
 					pMask->getPixel(&unMask);
@@ -3143,32 +3215,27 @@ namespace PdfReader
 				}
 			}
 
-			double dScaleWidth  = (double)nWidth / (double)nMaskWidth;
+			double dScaleWidth  = (double)nWidth  / (double)nMaskWidth;
 			double dScaleHeight = (double)nHeight / (double)nMaskHeight;
 
-			BYTE unPixel[4] ={ 0, 0, 0, 0 };
+			BYTE unPixel[4] = { 0, 0, 0, 0 };
 			for (int nY = nHeight - 1; nY >= 0; nY--)
 			{
-				int nIndex = 4 * nY * nWidth;
+				size_t nIndex = 4 * static_cast<size_t>(nY) * static_cast<size_t>(nWidth);
 				for (int nX = 0; nX < nWidth; nX++)
 				{
 					pImageStream->getPixel(unPixel);
 
 					int nNearestY = (std::min)((int)(nY / dScaleHeight), nMaskHeight - 1);
-					int nNearestX = (std::min)((int)(nX / dScaleWidth), nMaskWidth - 1);
-					unMask = pMaskBuffer[nNearestY * nMaskWidth + nNearestX];
+					int nNearestX = (std::min)((int)(nX / dScaleWidth),  nMaskWidth  - 1);
+					unMask = pMaskBuffer[static_cast<size_t>(nNearestY) * nMaskWidth + nNearestX];
 
 					GfxRGB oRGB;
 					pColorMap->getRGB(unPixel, &oRGB, GfxRenderingIntent::gfxRenderingIntentAbsoluteColorimetric);
 					pBufferPtr[nIndex + 0] = colToByte(oRGB.b);
 					pBufferPtr[nIndex + 1] = colToByte(oRGB.g);
 					pBufferPtr[nIndex + 2] = colToByte(oRGB.r);
-
-					if (unMask && !bMaskInvert)
-						pBufferPtr[nIndex + 3] = 0;
-					else
-						pBufferPtr[nIndex + 3] = unAlpha;
-
+					pBufferPtr[nIndex + 3] = (unMask && !bMaskInvert) ? 0 : unAlpha;
 					nIndex += 4;
 				}
 			}
@@ -3181,7 +3248,7 @@ namespace PdfReader
 			BYTE unMask = 0;
 			for (int nY = nHeight - 1; nY >= 0; --nY)
 			{
-				int nIndex = 4 * nY * nWidth;
+				int nIndex = 4 * static_cast<size_t>(nY) * static_cast<size_t>(nWidth);
 				for (int nX = 0; nX < nWidth; ++nX)
 				{
 					pImageStream->getPixel(unPixel);
@@ -3191,8 +3258,7 @@ namespace PdfReader
 					pBufferPtr[nIndex + 0] = colToByte(oRGB.b);
 					pBufferPtr[nIndex + 1] = colToByte(oRGB.g);
 					pBufferPtr[nIndex + 2] = colToByte(oRGB.r);
-					pBufferPtr[nIndex + 3] = unMask && !bMaskInvert ? 0 : unAlpha;
-
+					pBufferPtr[nIndex + 3] = (unMask && !bMaskInvert) ? 0 : unAlpha;
 					nIndex += 4;
 				}
 			}
@@ -3207,11 +3273,11 @@ namespace PdfReader
 		//             |1  0  0|   |pCTM[0] pCTM[1] 0|
 		// arrMatrix = |0 -1  0| * |pCTM[2] pCTM[3] 0|
 		//             |0  1  1|   |pCTM[4] pCTM[5] 1|
-		arrMatrix[0] = pCTM[0];
+		arrMatrix[0] =  pCTM[0];
 		arrMatrix[1] = -pCTM[1];
 		arrMatrix[2] = -pCTM[2];
-		arrMatrix[3] = pCTM[3];
-		arrMatrix[4] = pCTM[2] + pCTM[4];
+		arrMatrix[3] =  pCTM[3];
+		arrMatrix[4] =  pCTM[2] + pCTM[4];
 		arrMatrix[5] = -(pCTM[3] + pCTM[5]) + dPageHeight;
 
 		double dShiftX = 0, dShiftY = 0;
@@ -3223,16 +3289,17 @@ namespace PdfReader
 		if (m_bDrawOnlyText)
 			return;
 
-		int nBufferSize = 4 * nWidth * nHeight;
-		if (nBufferSize < 1)
+		if (nWidth <= 0 || nHeight <= 0)
 			return;
+
+		const size_t nBufferSize = 4 * static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight);
 
 		Aggplus::CImage oImage;
 		int nComponentsCount = pColorMap->getNumPixelComps();
 
 		if (nComponentsCount != 3 || pStream->getKind() != strDCT || !ReadImage(&oImage, pRef, pStream))
 		{
-			BYTE* pBufferPtr = BufferFromImageStream(pGState, pStream, nWidth, nHeight, pColorMap, NULL);
+			BYTE* pBufferPtr = BufferFromImageStream(pGState, pStream, nWidth, nHeight, pColorMap, nullptr);
 			if (!pBufferPtr)
 				return;
 			oImage.Create(pBufferPtr, nWidth, nHeight, -4 * nWidth);
@@ -3250,13 +3317,14 @@ namespace PdfReader
 			if (0 != nWidth && 0 != nMaskHeight && 0 != nHeight && 0 != nMaskWidth)
 			{
 				ImageStream* pSMaskStream = new ImageStream(pMaskStream, nMaskWidth, pMaskColorMap->getNumPixelComps(), pMaskColorMap->getBits());
-				BYTE* pAlpha = new(std::nothrow) BYTE[nMaskWidth * nMaskHeight];
+				const size_t nBufMaskSize = static_cast<size_t>(nMaskWidth) * static_cast<size_t>(nMaskHeight);
+				BYTE* pAlpha = new(std::nothrow) BYTE[nBufMaskSize];
 				if (pSMaskStream && pAlpha)
 				{
 					pSMaskStream->reset();
 
 					BYTE unAlpha = 0;
-					for (int i = 0, nCount = nMaskWidth * nMaskHeight; i < nCount; ++i)
+					for (size_t i = 0; i < nBufMaskSize; ++i)
 					{
 						pSMaskStream->getPixel(&unAlpha);
 						GfxGray oGray;
@@ -3274,7 +3342,8 @@ namespace PdfReader
 					if (nWidth != nMaxW || nHeight != nMaxH)
 					{
 						BYTE* pImageBuffer = pBufferPtr;
-						pBufferPtr = new(std::nothrow) BYTE[4 * nMaxW * nMaxH];
+						const size_t nBufSize = 4 * static_cast<size_t>(nMaxW) * static_cast<size_t>(nMaxH);
+						pBufferPtr = new(std::nothrow) BYTE[nBufSize];
 						if (!pBufferPtr)
 						{
 							delete[] pImageBuffer;
@@ -3284,16 +3353,16 @@ namespace PdfReader
 
 						oImage.Create(pBufferPtr, nMaxW, nMaxH, -4 * nMaxW);
 
-						double dImageScaleWidth  = (double)nWidth / (double)nMaxW;
+						double dImageScaleWidth  = (double)nWidth  / (double)nMaxW;
 						double dImageScaleHeight = (double)nHeight / (double)nMaxH;
 
 						for (int nY = nMaxH - 1; nY >= 0; nY--)
 						{
-							int nIndex = 4 * nY * nMaxW;
+							size_t nIndex = 4 * static_cast<size_t>(nY) * static_cast<size_t>(nMaxW);
 							for (int nX = 0; nX < nMaxW; nX++)
 							{
-								int nNearestAlphaMatch =  (((int)((nMaxH - 1 - nY) * dAlphaScaleHeight) * nMaskWidth) + ((int)(nX * dAlphaScaleWidth)));
-								int nNearestImageMatch =  4 * (((int)(nY * dImageScaleHeight) * nWidth) + ((int)(nX * dImageScaleWidth)));
+								int nNearestAlphaMatch = (((int)((nMaxH - 1 - nY) * dAlphaScaleHeight) * nMaskWidth) + ((int)(nX * dAlphaScaleWidth)));
+								int nNearestImageMatch = 4 * (((int)(nY * dImageScaleHeight) * nWidth) + ((int)(nX * dImageScaleWidth)));
 
 								pBufferPtr[nIndex + 0] = pImageBuffer[nNearestImageMatch + 0];
 								pBufferPtr[nIndex + 1] = pImageBuffer[nNearestImageMatch + 1];
@@ -3309,7 +3378,7 @@ namespace PdfReader
 					{
 						for (int nY = nHeight - 1; nY >= 0; nY--)
 						{
-							int nIndex = 4 * nY * nWidth;
+							size_t nIndex = 4 * static_cast<size_t>(nY) * static_cast<size_t>(nWidth);
 							for (int nX = 0; nX < nWidth; nX++)
 							{
 								int nNearestAlphaMatch =  (((int)((nHeight - 1 - nY) * dAlphaScaleHeight) * nMaskWidth) + ((int)(nX * dAlphaScaleWidth)));
@@ -3338,10 +3407,8 @@ namespace PdfReader
 
 			if (!bResize && dAlphaKoef < 1.0)
 			{
-				for (int i = 3, nCount = nWidth * nHeight * 4; i < nCount; i += 4)
-				{
+				for (size_t i = 3, nCount = static_cast<size_t>(nWidth) * static_cast<size_t>(nHeight) * 4; i < nCount; i += 4)
 					pBufferPtr[i] = (BYTE)(255.0 * dAlphaKoef);
-				}
 			}
 		}
 		else
@@ -3357,11 +3424,10 @@ namespace PdfReader
 			int nMaskComps = pSMaskStream->getComps();
 			int nMaskCheckWidth = std::min(nMaskWidth, pSMaskStream->getVals() / nMaskComps);
 
-			BYTE unAlpha = 0;
 			for (int nY = nMaskHeight - 1; nY >= 0; --nY)
 			{
 				BYTE* pMaskLine = pSMaskStream->getLine();
-				int nIndex = 4 * nY * nMaskWidth;
+				size_t nIndex = 4 * static_cast<size_t>(nY) * static_cast<size_t>(nMaskWidth);
 				if (!pMaskLine)
 				{
 					// Fill with transparency if the row cannot be read
@@ -3379,9 +3445,7 @@ namespace PdfReader
 
 					// Optimized cases for different color spaces
 					if (1 == nMaskColorMapType)
-					{
 						unAlpha = colToByte(clip01(pMaskColorMapLookup[0][pMaskLine[0]]));
-					}
 					else if (2 == nMaskColorMapType || 3 == nMaskColorMapType)
 					{
 						unAlpha = colToByte(clip01(0.3 * pMaskColorMapLookup[0][pMaskLine[0]] +
@@ -3397,6 +3461,12 @@ namespace PdfReader
 
 					pBufferPtr[nIndex + 3] = (BYTE)(unAlpha * dAlphaKoef);
 					pMaskLine += nMaskComps;
+					nIndex += 4;
+				}
+
+				for (int nX = nMaskCheckWidth; nX < nMaskWidth; ++nX)
+				{
+					pBufferPtr[nIndex + 3] = 0;
 					nIndex += 4;
 				}
 			}
@@ -3416,15 +3486,15 @@ namespace PdfReader
 			BYTE unMatteG = colToByte(oMatteRGB.g);
 			BYTE unMatteB = colToByte(oMatteRGB.b);
 
-			for (int nIndex = 0; nIndex < nBufferSize; nIndex += 4)
+			for (size_t nIndex = 0; nIndex < nBufferSize; nIndex += 4)
 			{
 				BYTE unA = pBufferPtr[nIndex + 3];
 				if (unA)
 				{
 					double dK = 255.0 / unA;
-					pBufferPtr[nIndex + 0] = std::max(0, std::min(255, int((pBufferPtr[nIndex + 0] - unMatteB) * dK + unMatteB)));
-					pBufferPtr[nIndex + 1] = std::max(0, std::min(255, int((pBufferPtr[nIndex + 1] - unMatteG) * dK + unMatteG)));
-					pBufferPtr[nIndex + 2] = std::max(0, std::min(255, int((pBufferPtr[nIndex + 2] - unMatteR) * dK + unMatteR)));
+					pBufferPtr[nIndex + 0] = (BYTE)std::max(0, std::min(255, int((pBufferPtr[nIndex + 0] - unMatteB) * dK + unMatteB)));
+					pBufferPtr[nIndex + 1] = (BYTE)std::max(0, std::min(255, int((pBufferPtr[nIndex + 1] - unMatteG) * dK + unMatteG)));
+					pBufferPtr[nIndex + 2] = (BYTE)std::max(0, std::min(255, int((pBufferPtr[nIndex + 2] - unMatteR) * dK + unMatteR)));
 				}
 				else
 				{
@@ -3441,11 +3511,11 @@ namespace PdfReader
 		//              |1  0  0|   |pCTM[0] pCTM[1] 0|
 		// arrMattrix = |0 -1  0| * |pCTM[2] pCTM[3] 0|
 		//              |0  1  1|   |pCTM[4] pCTM[5] 1|
-		arrMatrix[0] = pCTM[0];
+		arrMatrix[0] =  pCTM[0];
 		arrMatrix[1] = -pCTM[1];
 		arrMatrix[2] = -pCTM[2];
-		arrMatrix[3] = pCTM[3];
-		arrMatrix[4] = pCTM[2] + pCTM[4];
+		arrMatrix[3] =  pCTM[3];
+		arrMatrix[4] =  pCTM[2] + pCTM[4];
 		arrMatrix[5] = -(pCTM[3] + pCTM[5]) + pGState->getPageHeight();
 
 		double dShiftX = 0, dShiftY = 0;
@@ -3530,7 +3600,7 @@ namespace PdfReader
 		if (c_nGrRenderer != m_lRendererType)
 			return;
 		if (NSGraphics::IGraphicsRenderer* GRenderer = dynamic_cast<NSGraphics::IGraphicsRenderer*>(m_pRenderer))
-			GRenderer->SetSoftMask(NULL);
+			GRenderer->SetSoftMask(nullptr);
 		RELEASEINTERFACE(m_pSoftMask);
 	}
 	void RendererOutputDev::NewPDF(XRef* pXref)

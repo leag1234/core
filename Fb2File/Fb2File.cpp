@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "Fb2File.h"
 #include "../DesktopEditor/xml/include/xmlutils.h"
 #include "../DesktopEditor/xml/include/xmlencoding.h"
@@ -18,6 +58,7 @@
 #include <iomanip>
 #include <sstream>
 #include <random>
+#include <cstdint>
 
 #ifndef VALUE2STR
 #define VALUE_TO_STRING(x) #x
@@ -131,7 +172,7 @@ void replace_all(std::wstring& s, const std::wstring& s1, const std::wstring& s2
 	size_t l = s2.length();
 	while (pos != std::string::npos)
 	{
-		if (!(s1 == L"&" && s2 == L"&amp;" && s.length() > pos + 4 && s[pos] == L'&' && s[pos + 1] == L'a' && s[pos + 2] == L'm' && s[pos + 3] == L'p' && s[pos + 4] == L';'))
+		if (!(s1 == L"&" && s2 == L"&amp;") || s.length() <= pos + 4 || s[pos] != L'&' || s[pos + 1] != L'a' || s[pos + 2] != L'm' || s[pos + 3] != L'p' || s[pos + 4] != L';')
 			s.replace(pos, s1.length(), s2);
 		pos = s.find(s1, pos + l);
 	}
@@ -153,7 +194,7 @@ std::wstring EncodeXmlString(const std::wstring& s)
 	return sRes;
 }
 
-enum class EParagraphPropertie
+enum class EParagraphPropertie : std::uint8_t
 {
 	Sup,
 	Sub,
@@ -1498,7 +1539,7 @@ public:
 
 	std::wstring GenerateUUID()
 	{
-		std::mt19937 oRand(time(0));
+		std::mt19937 oRand(time(nullptr));
 		std::wstringstream sstream;
 		sstream << std::setfill(L'0') << std::hex << std::setw(8) << (oRand() & 0xffffffff);
 		sstream << L'-';
@@ -1759,21 +1800,27 @@ public:
 				readLi(oXml, false, arPProperties);
 			else if (sName == L"img")
 			{
-				std::wstring sId, sBinary;
+				std::wstring sId;
 				while (m_oLightReader.MoveToNextAttribute())
 				{
 					if (m_oLightReader.GetName() == L"src")
 					{
-						sBinary = m_oLightReader.GetText();
-						sBinary.erase(0, sBinary.find(L',') + 1);
+						const std::wstring sSrc = m_oLightReader.GetText();
+						const size_t nDataStart = sSrc.find(L',');
+
+						if (0 != sSrc.find(L"data:") || std::wstring::npos == nDataStart)
+							continue;
+
 						std::vector<std::wstring> vImage;
-						vImage.push_back(sBinary);
+						vImage.push_back(sSrc.substr(nDataStart + 1));
 						sId = std::to_wstring(m_mImages.size() + 1);
 						m_mImages.insert(std::make_pair(sId, vImage));
 					}
 				}
 				m_oLightReader.MoveToElement();
-				oXml.WriteString(L"<image l:href=\"#img" + sId + L".png\"/>");
+
+				if (!sId.empty())
+					oXml.WriteString(L"<image l:href=\"#img" + sId + L".png\"/>");
 			}
 			else
 				readStream(oXml, arPProperties);
@@ -2157,7 +2204,7 @@ HRESULT CFb2File::FromHtml(const std::wstring& sHtmlFile, const std::wstring& sD
 	bool bNeedConvert = true;
 	if (nLength > 4)
 	{
-		if (pData[0] == 0xFF && pData[1] == 0xFE && !(pData[2] == 0x00 && pData[3] == 0x00))
+		if (pData[0] == 0xFF && pData[1] == 0xFE && (pData[2] != 0x00 || pData[3] != 0x00))
 			bNeedConvert = false;
 		if (pData[0] == 0xFE && pData[1] == 0xFF)
 			bNeedConvert = false;

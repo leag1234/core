@@ -1,4 +1,9 @@
 ﻿/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+/*
  * File:	ximapng.cpp
  * Purpose:	Platform Independent PNG Image Class Loader and Writer
  * 07/Aug/2001 Davide Pizzolato - www.xdp.it
@@ -10,13 +15,14 @@
 #if CXIMAGE_SUPPORT_PNG
 
 #include "ximaiter.h"
-#include "../zlib/zlib.h" // libpng 1.6 no longer includes zlib.h from png.h
+
+#include <zlib.h> // Z_*_COMPRESSION
 
 ////////////////////////////////////////////////////////////////////////////////
 void CxImagePNG::ima_png_error(png_struct *png_ptr, char *message)
 {
 	strcpy(info.szLastError,message);
-	longjmp(png_jmpbuf(png_ptr), 1);
+	png_longjmp(png_ptr, 1);
 }
 ////////////////////////////////////////////////////////////////////////////////
 #if CXIMAGE_SUPPORT_DECODE
@@ -79,17 +85,23 @@ bool CxImagePNG::Decode(CxFile *hFile)
 	/* read the file information */
 	png_read_info(png_ptr, info_ptr);
 
+	const png_uint_32 width = png_get_image_width(png_ptr, info_ptr);
+	const png_uint_32 height = png_get_image_height(png_ptr, info_ptr);
+	const int32_t color_type = png_get_color_type(png_ptr, info_ptr);
+	const int32_t bit_depth = png_get_bit_depth(png_ptr, info_ptr);
+	const int32_t interlace_type = png_get_interlace_type(png_ptr, info_ptr);
+	const int32_t src_pixel_depth = bit_depth * png_get_channels(png_ptr, info_ptr);
+	const png_size_t rowbytes = png_get_rowbytes(png_ptr, info_ptr);
+
 	if (info.nEscape == -1){
-		head.biWidth = png_get_image_width(png_ptr, info_ptr);
-		head.biHeight= png_get_image_height(png_ptr, info_ptr);
+		head.biWidth = width;
+		head.biHeight= height;
 		info.dwType = CXIMAGE_FORMAT_PNG;
-		longjmp(png_jmpbuf(png_ptr), 1);
+		png_longjmp(png_ptr, 1);
 	}
 
 	/* calculate new number of channels */
 	int32_t channels=0;
-	int32_t bit_depth = png_get_bit_depth(png_ptr, info_ptr);
-	int32_t color_type = png_get_color_type(png_ptr, info_ptr);
 	switch(color_type){
 	case PNG_COLOR_TYPE_GRAY:
 	case PNG_COLOR_TYPE_PALETTE:
@@ -106,23 +118,21 @@ bool CxImagePNG::Decode(CxFile *hFile)
 		break;
 	default:
 		strcpy(info.szLastError,"unknown PNG color type");
-		longjmp(png_jmpbuf(png_ptr), 1);
+		png_longjmp(png_ptr, 1);
 	}
 
 	//find the right pixel depth used for cximage
-	int32_t pixel_depth = bit_depth * channels;
+	int32_t pixel_depth = src_pixel_depth;
 	if (channels == 1 && pixel_depth>8) pixel_depth=8;
 	if (channels == 2) pixel_depth=8;
 	if (channels >= 3) pixel_depth=24;
 
-	uint32_t width = 0, height = 0;
-	png_get_IHDR(png_ptr, info_ptr, &width, &height, &bit_depth, &color_type, NULL, NULL, NULL);
 	if (!Create(width, height, pixel_depth, CXIMAGE_FORMAT_PNG)){
-		longjmp(png_jmpbuf(png_ptr), 1);
+		png_longjmp(png_ptr, 1);
 	}
 
-	/* get metrics */
-	uint32_t x_pixels_per_unit = 0, y_pixels_per_unit = 0;
+	/* get metrics (all 0 without a pHYs chunk) */
+	png_uint_32 x_pixels_per_unit = 0, y_pixels_per_unit = 0;
 	int phys_unit_type = PNG_RESOLUTION_UNKNOWN;
 	png_get_pHYs(png_ptr, info_ptr, &x_pixels_per_unit, &y_pixels_per_unit, &phys_unit_type);
 	switch (phys_unit_type)
@@ -139,7 +149,8 @@ bool CxImagePNG::Decode(CxFile *hFile)
 
 	png_colorp palette = NULL;
 	int num_palette = 0;
-	if (png_get_PLTE(png_ptr, info_ptr, &palette, &num_palette) && num_palette>0){
+	png_get_PLTE(png_ptr, info_ptr, &palette, &num_palette);
+	if (num_palette>0){
 		SetPalette((rgb_color*)palette,num_palette);
 		SetClrImportant(num_palette);
 	} else if (bit_depth ==2) { //<DP> needed for 2 bpp grayscale PNGs
@@ -151,10 +162,13 @@ bool CxImagePNG::Decode(CxFile *hFile)
 	
     int32_t nshift = (std::max)(0,(bit_depth>>3)-1)<<3;
 
+	/* tRNS: alpha values for palette images, else one transparent color */
 	png_bytep trans_alpha = NULL;
 	int num_trans = 0;
 	png_color_16p trans_color = NULL;
-	if (png_get_tRNS(png_ptr, info_ptr, &trans_alpha, &num_trans, &trans_color)){ //palette transparency
+	png_get_tRNS(png_ptr, info_ptr, &trans_alpha, &num_trans, &trans_color);
+
+	if (num_trans!=0){ //palette transparency
 		if (num_trans==1){
 			if (color_type == PNG_COLOR_TYPE_PALETTE){
 				info.nBkgndIndex = trans_color->index;
@@ -177,13 +191,10 @@ bool CxImagePNG::Decode(CxFile *hFile)
 	}
 
 	if (channels == 3){ //check RGB binary transparency
-		png_bytep trans;
-		int32_t num_trans;
-		png_color_16 *image_background;
-			if (png_get_tRNS(png_ptr, info_ptr, &trans, &num_trans, &image_background)){
-				info.nBkgndColor.rgbRed   = (uint8_t)(image_background->red>>nshift);
-				info.nBkgndColor.rgbGreen = (uint8_t)(image_background->green>>nshift);
-				info.nBkgndColor.rgbBlue  = (uint8_t)(image_background->blue>>nshift);
+		if (trans_color){
+			info.nBkgndColor.rgbRed   = (uint8_t)(trans_color->red>>nshift);
+			info.nBkgndColor.rgbGreen = (uint8_t)(trans_color->green>>nshift);
+			info.nBkgndColor.rgbBlue  = (uint8_t)(trans_color->blue>>nshift);
 			info.nBkgndColor.rgbReserved = 0;
 			info.nBkgndIndex = 0;
 		}
@@ -204,10 +215,9 @@ bool CxImagePNG::Decode(CxFile *hFile)
 	}
 
 	// <vho> - handle cancel
-	if (info.nEscape) longjmp(png_jmpbuf(png_ptr), 1);
+	if (info.nEscape) png_longjmp(png_ptr, 1);
 
 	// row_bytes is the width x number of channels x (bit-depth / 8)
-	size_t rowbytes = png_get_rowbytes(png_ptr, info_ptr);
 	row_pointers = new uint8_t[rowbytes + 8];
 
 	// turn on interlace handling
@@ -220,8 +230,7 @@ bool CxImagePNG::Decode(CxFile *hFile)
 	}
 
 	int32_t chan_offset = bit_depth >> 3;
-	// bytes per pixel in the libpng row (e.g. 4 for RGBA), not the CxImage depth
-	int32_t pixel_offset = (bit_depth * channels) >> 3;
+	int32_t pixel_offset = src_pixel_depth >> 3;
 
 	for (int32_t pass=0; pass < number_passes; pass++) {
 		iter.Upset();
@@ -229,7 +238,7 @@ bool CxImagePNG::Decode(CxFile *hFile)
 		do	{
 
 			// <vho> - handle cancel
-			if (info.nEscape) longjmp(png_jmpbuf(png_ptr), 1);
+			if (info.nEscape) png_longjmp(png_ptr, 1);
 
 #if CXIMAGE_SUPPORT_ALPHA	// <vho>
 			if (AlphaIsValid()) {
@@ -240,7 +249,7 @@ bool CxImagePNG::Decode(CxFile *hFile)
 				uint8_t* prow= iter.GetRow(ay);
 
 				//recover data from previous scan
-					if (png_get_interlace_type(png_ptr, info_ptr) && pass>0 && pass!=7){
+				if (interlace_type && pass>0 && pass!=7){
 					for(ax=0;ax<head.biWidth;ax++){
 						int32_t px = ax * pixel_offset;
 						if (channels == 2){
@@ -277,8 +286,8 @@ bool CxImagePNG::Decode(CxFile *hFile)
 #endif // CXIMAGE_SUPPORT_ALPHA		// vho
 			{
 				//recover data from previous scan
-					if (png_get_interlace_type(png_ptr, info_ptr) && pass>0){
-						iter.GetRow(row_pointers, rowbytes);
+				if (interlace_type && pass>0){
+					iter.GetRow(row_pointers, rowbytes);
 					//re-expand buffer for images with bit depth > 8
 					if (bit_depth > 8){
 						for(int32_t ax=(head.biWidth*channels-1);ax>=0;ax--)
@@ -290,7 +299,7 @@ bool CxImagePNG::Decode(CxFile *hFile)
 				png_read_row(png_ptr, row_pointers, NULL);
 
 				//shrink 16 bit depth images down to 8 bits
-					if (bit_depth > 8){
+				if (bit_depth > 8){
 					for(int32_t ax=0;ax<(head.biWidth*channels);ax++)
 						row_pointers[ax] = row_pointers[ax*chan_offset];
 				}
@@ -382,15 +391,14 @@ bool CxImagePNG::Encode(CxFile *hFile)
     png_set_write_fn(png_ptr,hFile,/*(png_rw_ptr)*/user_write_data,/*(png_flush_ptr)*/user_flush_data);
 
 	/* set the file information here */
-	uint32_t width = GetWidth();
-	uint32_t height = GetHeight();
-	uint8_t channels = (GetBpp()>8) ? (uint8_t)3: (uint8_t)1;
-	int bit_depth = GetBpp()/channels;
-	int color_type;
-	int interlace_type;
+	const png_uint_32 width = GetWidth();
+	const png_uint_32 height = GetHeight();
+	int32_t channels = (GetBpp()>8) ? 3 : 1;
+	int32_t bit_depth = GetBpp()/channels;
 
 	// set interlace type
     uint32_t codec_opt = GetCodecOption(CXIMAGE_FORMAT_PNG);
+	int32_t interlace_type;
 	if (codec_opt & CxImagePNG::ENCODE_INTERLACE)
 		interlace_type = PNG_INTERLACE_ADAM7;
 	else
@@ -417,6 +425,7 @@ bool CxImagePNG::Encode(CxFile *hFile)
 
 	bool bGrayScale = IsGrayScale();
 
+	int32_t color_type;
 	if (GetNumColors()){
 		if (bGrayScale){
 			color_type = PNG_COLOR_TYPE_GRAY;
@@ -434,6 +443,10 @@ bool CxImagePNG::Encode(CxFile *hFile)
 	}
 #endif
 
+	png_set_IHDR(png_ptr, info_ptr, width, height, bit_depth,
+				color_type, interlace_type,
+				PNG_COMPRESSION_TYPE_BASE, PNG_FILTER_TYPE_BASE);
+
 	/* set background */
 	png_color_16 image_background={ 0, 255, 255, 255, 0 };
 	RGBQUAD tc = GetTransColor();
@@ -447,20 +460,18 @@ bool CxImagePNG::Encode(CxFile *hFile)
 	/* set metrics */
 	png_set_pHYs(png_ptr, info_ptr, head.biXPelsPerMeter, head.biYPelsPerMeter, PNG_RESOLUTION_METER);
 
-	png_set_IHDR(png_ptr, info_ptr, width, height, bit_depth,
-				color_type, interlace_type,
-				PNG_COMPRESSION_TYPE_BASE, PNG_FILTER_TYPE_BASE);
+	png_color_16 trans_color = { 0, 0, 0, 0, 0 };
+	int32_t num_trans = 0;
 
 	//<DP> simple transparency
 	if (info.nBkgndIndex >= 0){
-			png_color_16 trans_color;
-			memset(&trans_color, 0, sizeof(trans_color));
-			trans_color.index = (uint8_t)info.nBkgndIndex;
-			trans_color.red   = tc.rgbRed;
-			trans_color.green = tc.rgbGreen;
-			trans_color.blue  = tc.rgbBlue;
-			trans_color.gray  = trans_color.index;
-			png_set_tRNS(png_ptr, info_ptr, trans, 1, &trans_color);
+		num_trans = 1;
+		trans[0] = 0;
+		trans_color.index = (uint8_t)info.nBkgndIndex;
+		trans_color.red   = tc.rgbRed;
+		trans_color.green = tc.rgbGreen;
+		trans_color.blue  = tc.rgbBlue;
+		trans_color.gray  = trans_color.index;
 
 		// the transparency indexes start from 0 for non grayscale palette
 		if (!bGrayScale && head.biClrUsed && info.nBkgndIndex)
@@ -471,20 +482,26 @@ bool CxImagePNG::Encode(CxFile *hFile)
 	if (GetPalette()){
 		int32_t nc = GetClrImportant();
 		if (nc==0) nc = GetNumColors();
+		if (nc>256) nc = 256;
 
 		if (info.bAlphaPaletteEnabled){
 			for(uint16_t ip=0; ip<nc;ip++)
 				trans[ip]=GetPaletteColor((uint8_t)ip).rgbReserved;
-			png_set_tRNS(png_ptr, info_ptr, trans, nc, NULL);
+			num_trans = nc;
 		}
 
-		// copy the palette colors
-		png_color* palette = new png_color[nc];
-		for (int32_t i=0; i<nc; i++)
-			GetPaletteColor(i, &palette[i].red, &palette[i].green, &palette[i].blue);
-		png_set_PLTE(png_ptr, info_ptr, palette, nc);
-		delete[] palette;
-	}  
+		// copy the palette colors (grayscale images have none in the file)
+		if (!bGrayScale){
+			png_color palette[256];
+			for (int32_t i=0; i<nc; i++)
+				GetPaletteColor(i, &palette[i].red, &palette[i].green, &palette[i].blue);
+			png_set_PLTE(png_ptr, info_ptr, palette, nc);
+		}
+	}
+
+	// tRNS can't be combined with an alpha channel
+	if (num_trans > 0 && !(color_type & PNG_COLOR_MASK_ALPHA))
+		png_set_tRNS(png_ptr, info_ptr, trans, num_trans, &trans_color);
 
 #if CXIMAGE_SUPPORT_ALPHA	// <vho>
 	//Merge the transparent color with the alpha channel
@@ -497,7 +514,7 @@ bool CxImagePNG::Encode(CxFile *hFile)
 	}	}	}
 #endif // CXIMAGE_SUPPORT_ALPHA	// <vho>
 
-    int32_t row_size = (std::max)((int32_t)info.dwEffWidth, (int32_t)(width*channels*(bit_depth/8)));
+    int32_t row_size = (std::max)(info.dwEffWidth, (uint32_t)(width*channels*(bit_depth/8)));
 	uint8_t *row_pointers = new uint8_t[row_size];
 
 	/* write the file information */
@@ -547,7 +564,6 @@ bool CxImagePNG::Encode(CxFile *hFile)
 	/* It is REQUIRED to call this to finish writing the rest of the file */
 	png_write_end(png_ptr, info_ptr);
 
-	/* if you malloced the palette, free it here */
 	/* clean up after the write, and free any memory allocated */
 	png_destroy_write_struct(&png_ptr, (png_infopp)&info_ptr);
 

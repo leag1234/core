@@ -3,21 +3,22 @@
 # This file is not meant to be built standalone. It is consumed by the
 # docker-bake.hcl files in the parent monorepos.
 #
-# BUILD BASE PER PRODUCT / ARCH
+# BUILD BASE
 #
-#               amd64           arm64
-#   server      Rocky Linux 9   Rocky Linux 9
-#   desktop     Ubuntu 22.04    Ubuntu 24.04
+# Rocky Linux 8 (glibc 2.28) for both products and both arches. A binary
+# runs on any glibc at least as new as the one it was built against, so the
+# result runs on RHEL/Rocky/Alma 8 and newer, Debian 11+, Ubuntu 20.04+.
 #
-# Server: the deploy target is Rocky 9 (glibc 2.34). The toolchain emits a
-#   reference to __libc_single_threaded (glibc 2.32), so the build glibc must
-#   be in [2.32, 2.34]. Ubuntu 20.04 (2.31) is below that window, Ubuntu 22.04
-#   (2.35) is above it; building on Rocky 9 itself matches the target exactly.
+# Toolchain: el8's own gcc 8 is too old for C++20, so core builds with
+#   gcc-toolset-13. Its libstdc++ links the parts that el8's libstdc++.so.6
+#   lacks statically (libstdc++_nonshared.a), so the binaries need nothing
+#   beyond a stock el8. clang/LLVM 21 from AppStream builds V8 against the
+#   same gcc-toolset-13 libstdc++. GCC 13 also keeps the cached
+#   third-party archives linkable on hosts with GCC 13 or newer.
 #
-# Desktop: the prebuilt Qt host tools fetched via aqt need glibc >= 2.38 on
-#   arm64 (Qt builds its arm64 Linux binaries on Ubuntu 24.04), so arm64
-#   desktop must build on 24.04. amd64 Qt binaries only need glibc 2.34, so
-#   amd64 desktop stays on 22.04. Rocky 9 (2.34) cannot run the arm64 Qt tools.
+# Desktop: Qt is built from source on this base (Common/3dParty/qt), because
+#   Qt's prebuilt Linux binaries need glibc 2.34 (amd64) and 2.38 (arm64).
+#   The desktop base adds the -devel packages Qt's build needs.
 #
 # vcpkg binary cache: plain vcpkg "files" provider. The directory keeps the
 # historical /nuget-cache path because desktop-apps.bake.Dockerfile mounts
@@ -29,104 +30,90 @@ ARG PRODUCT=server
 ARG TARGETARCH
 
 
-#### SERVER BASE (Rocky Linux 9, both arches) ####
-FROM rockylinux/rockylinux:9 AS core-base-server
+#### SERVER BASE (Rocky Linux 8, both arches) ####
+FROM rockylinux/rockylinux:8 AS core-base-server
 
-    # EPEL + CRB provide ninja-build, ccache, python3-httplib2 and several
-    # -devel packages not in the base channels.
+    ARG TARGETARCH
+
+    # Skip mirrors slower than 200 kB/s. The mirrorlist can hand out one that
+    # serves ~10-80 kB/s, which stretches this stage to one or two hours.
+    RUN printf 'minrate=200k\ntimeout=30\nmax_parallel_downloads=10\n' >> /etc/dnf/dnf.conf
+
+    # EPEL + PowerTools provide several -devel packages that are not in the
+    # base channels.
     RUN dnf install -y dnf-plugins-core epel-release && \
-        dnf config-manager --set-enabled crb && \
+        dnf config-manager --set-enabled powertools && \
         dnf install -y \
-            ca-certificates git zip unzip tar \
-            sudo wget gnupg2 openssh-clients ccache \
-            gcc gcc-c++ libstdc++-static libatomic make ninja-build pkgconf-pkg-config \
+            ca-certificates git zip unzip tar curl \
+            sudo wget gnupg2 openssh-clients \
+            gcc-toolset-13-gcc gcc-toolset-13-gcc-c++ gcc-toolset-13-binutils \
+            gcc-toolset-13-libatomic-devel gcc-toolset-13-libstdc++-devel \
+            libatomic libatomic-static make pkgconf-pkg-config \
             glib2-devel \
-            python3 python3-pip python3-setuptools python3-httplib2 \
             python3.12 python3.12-pip python3.12-setuptools \
-            python-unversioned-command \
             autoconf automake libtool findutils \
-            perl perl-FindBin perl-IPC-Cmd perl-Data-Dumper \
+            perl perl-IPC-Cmd perl-Data-Dumper \
             diffutils which file xz bzip2 patch \
         && dnf clean all
 
-    # rockylinux:9 ships curl-minimal; --allowerasing swaps in the full curl
-    # CLI (needed by some bootstrap scripts).
-    RUN dnf install -y --allowerasing curl && dnf clean all
+    # gcc-toolset-13 first on PATH, as "scl enable gcc-toolset-13" would set it
+    ENV PATH="/opt/rh/gcc-toolset-13/root/usr/bin:${PATH}"
 
-    # The core build scripts need Python >= 3.10 (PEP 604 "X | None" hints).
-    # el9's /usr/bin/python3 is 3.9 and must stay that way (dnf depends on it),
-    # so the build is pointed at the AppStream python3.12 instead via
-    # -DPYTHON_BIN (see core stage).
+    # The core build scripts need Python >= 3.10 (PEP 604 "X | None" hints),
+    # and depot_tools/V8 call a bare "python3". On el8 /usr/bin/python3 is an
+    # alternatives link (dnf itself uses /usr/libexec/platform-python), so it
+    # can point at 3.12 safely. pip installs CMake (vcpkg needs a newer one
+    # than el8's 3.26), Ninja (el8 has 1.8.2) and httplib2 for that python.
+    RUN alternatives --set python3 /usr/bin/python3.12 && \
+        alternatives --set python /usr/bin/python3
     ENV CORE_PYTHON=/usr/bin/python3.12
+    RUN python3.12 -m pip install --no-cache-dir "cmake>=4" ninja httplib2 && \
+        cmake --version && ninja --version && python3 --version
 
-    # vcpkg requires a newer CMake than el9 ships (3.20-3.26). The PyPI wheel
-    # ships a prebuilt cmake binary, so no Kitware repo or GitHub access is
-    # needed.
-    RUN pip3 install --no-cache-dir "cmake>=4" && cmake --version
+    # ccache 4 (EPEL 8 has 3.7, which lacks the compiler type and PCH handling
+    # scripts/build.sh relies on). Upstream's static binaries, pinned by hash.
+    ARG CCACHE_VERSION=4.14.2
+    RUN case "${TARGETARCH}" in \
+            amd64) a=x86_64;  h=b20ff6415151226ac5a10dfd6839700c694bd67d1871c8fddb266d366ff25bfb ;; \
+            arm64) a=aarch64; h=b1b583cd76980b291c4a25b95d8cb2cf1637b4a58083b9c53014780c7548f8d0 ;; \
+            *) echo "unsupported arch ${TARGETARCH}" >&2; exit 1 ;; \
+        esac && \
+        f="ccache-${CCACHE_VERSION}-linux-${a}-musl-static" && \
+        curl -fsSLo /tmp/ccache.tar.xz "https://github.com/ccache/ccache/releases/download/v${CCACHE_VERSION}/${f}.tar.xz" && \
+        echo "${h}  /tmp/ccache.tar.xz" | sha256sum -c - && \
+        tar -xJf /tmp/ccache.tar.xz -C /tmp && \
+        install -m 0755 "/tmp/${f}/ccache" /usr/local/bin/ccache && \
+        rm -rf /tmp/ccache.tar.xz "/tmp/${f}" && \
+        ccache --version | head -1
 
-    # Clang/LLVM 13.0.1 (required for V8 9.x), pinned from the Rocky 9.0 vault.
-    # Current Rocky 9.x ships a much newer clang. On el9 the binaries are
-    # unversioned (/usr/bin/clang IS 13.0.1), so no update-alternatives needed.
-    RUN printf '%s\n' \
-        '[rocky90-appstream]' \
-        'name=Rocky 9.0 AppStream (vault)' \
-        'baseurl=https://dl.rockylinux.org/vault/rocky/9.0/AppStream/$basearch/os/' \
-        'enabled=0' \
-        'gpgcheck=1' \
-        'gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9' \
-        > /etc/yum.repos.d/rocky90-vault.repo && \
-        dnf install -y \
-            --enablerepo=rocky90-appstream \
-            --setopt=rocky90-appstream.module_hotfixes=1 \
-            clang-13.0.1 clang-libs-13.0.1 clang-devel-13.0.1 \
-            llvm-13.0.1 llvm-libs-13.0.1 llvm-devel-13.0.1 \
-            lld-13.0.1 \
-            compiler-rt-13.0.1 \
+    # Clang/LLVM for V8 (core itself builds with gcc). AppStream's clang 21 is
+    # recent enough. It pulls in gcc-toolset-15, but V8's build points it at
+    # the GCC on PATH (Common/3dParty/v8/nc-build.py), so V8 and core use the
+    # same libstdc++.
+    RUN dnf install -y clang lld llvm compiler-rt && dnf clean all
+
+
+#### DESKTOP BASE (Rocky Linux 8, both arches) ####
+FROM core-base-server AS core-base-desktop
+
+    # What building Qt (Common/3dParty/qt) needs: X11/xcb and Wayland
+    # platform plugins, OpenGL/EGL, fonts, the GTK platform theme, DBus,
+    # accessibility, and audio for Qt Multimedia. nasm is for FFmpeg's
+    # assembly, which Qt Multimedia's FFmpeg backend uses.
+    RUN dnf install -y \
+            libX11-devel libXext-devel libXrender-devel libXi-devel libXrandr-devel \
+            libxcb-devel xcb-util-devel xcb-util-cursor-devel xcb-util-image-devel \
+            xcb-util-keysyms-devel xcb-util-renderutil-devel xcb-util-wm-devel \
+            libxkbcommon-devel libxkbcommon-x11-devel libxshmfence-devel \
+            wayland-devel wayland-protocols-devel \
+            mesa-libGL-devel mesa-libEGL-devel mesa-libgbm-devel libdrm-devel \
+            vulkan-headers vulkan-loader-devel \
+            fontconfig-devel freetype-devel \
+            gtk3-devel dbus-devel at-spi2-core-devel cups-devel \
+            openssl3-devel libzstd-devel \
+            pulseaudio-libs-devel alsa-lib-devel \
+            nasm \
         && dnf clean all
-
-
-#### DESKTOP BASE (Ubuntu: 22.04 on amd64, 24.04 on arm64) ####
-FROM ubuntu:22.04 AS ubuntu-desktop-amd64
-FROM ubuntu:24.04 AS ubuntu-desktop-arm64
-FROM ubuntu-desktop-${TARGETARCH} AS core-base-desktop
-
-    # 22.04 ships Python 3.10, 24.04 ships 3.12; both are new enough.
-    ENV CORE_PYTHON=/usr/bin/python3
-    ENV TZ=Etc/UTC
-    ENV DEBIAN_FRONTEND=noninteractive
-
-    RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone && \
-        apt-get update && apt-get install -yq --no-install-recommends \
-            ca-certificates git curl zip unzip tar \
-            sudo wget ssh gpg ccache \
-            build-essential make cmake ninja-build pkg-config \
-            libglib2.0-dev \
-            python3 python-is-python3 python3-venv python3-setuptools \
-            python3-httplib2 \
-            lsb-release autoconf automake libtool findutils \
-            gn \
-        && rm -rf /var/lib/apt/lists/*
-
-    # clang-13 required for V8 9.x. apt.llvm.org's jammy-13 repo also installs
-    # cleanly on the noble (24.04) arm64 desktop base.
-    RUN mkdir -p /etc/apt/keyrings && \
-        wget -qO - https://apt.llvm.org/llvm-snapshot.gpg.key | \
-        gpg --dearmor -o /etc/apt/keyrings/llvm-snapshot.gpg && \
-        echo "deb [signed-by=/etc/apt/keyrings/llvm-snapshot.gpg] http://apt.llvm.org/jammy/ llvm-toolchain-jammy-13 main" \
-        > /etc/apt/sources.list.d/llvm-13.list && \
-        apt-get update && apt-get install -yq --no-install-recommends \
-            clang-13 lld-13 llvm-13-dev llvm-13 \
-            libc++-13-dev libc++abi-13-dev \
-            qemu-user-static binfmt-support && \
-        rm -rf /var/lib/apt/lists/*
-
-    # set clang 13 as standard
-    RUN update-alternatives --install /usr/bin/clang clang /usr/bin/clang-13 100 && \
-        update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-13 100 && \
-        update-alternatives --install /usr/bin/llvm-ar llvm-ar /usr/bin/llvm-ar-13 100 && \
-        update-alternatives --install /usr/bin/llvm-nm llvm-nm /usr/bin/llvm-nm-13 100 && \
-        update-alternatives --install /usr/bin/llvm-ranlib llvm-ranlib /usr/bin/llvm-ranlib-13 100 && \
-        update-alternatives --install /usr/bin/lld lld /usr/bin/lld-13 100
 
 
 #### CORE BASE (shared tail for both products) ####
@@ -158,20 +145,26 @@ FROM core-base AS core
     # copy sources right before the final build stage
     COPY core /core
 
-    RUN --mount=type=cache,target=/build-cache \
+    # Prebuilt third-party libs come from the remote cache (see
+    # Common/3dParty/build_3rdparty_common.py). The optional
+    # remote_cache_s3_access_key/remote_cache_s3_secret_key secrets also
+    # upload the ones missing there.
+    # CORE_CCACHE compiles through ccache, for runners whose BuildKit cache
+    # doesn't survive the job: they fill and save the mount core-ccache.
+    # The build tree holds the third-party installs, so it is per base image:
+    # objects from the old Rocky 9 base would leak glibc 2.34 symbols in.
+    ARG CORE_CCACHE
+    ARG TARGETARCH
+    RUN --mount=type=cache,target=/build-cache,id=core-build-el8-${TARGETARCH} \
         --mount=type=cache,target=/nuget-cache,id=vcpkg-binary-cache \
+        --mount=type=cache,target=/ccache,id=core-ccache \
+        --mount=type=secret,id=remote_cache_s3_access_key \
+        --mount=type=secret,id=remote_cache_s3_secret_key \
+        export REMOTE_CACHE_S3_ACCESS_KEY="$(cat /run/secrets/remote_cache_s3_access_key 2>/dev/null)" && \
+        export REMOTE_CACHE_S3_SECRET_KEY="$(cat /run/secrets/remote_cache_s3_secret_key 2>/dev/null)" && \
+        export CCACHE_DIR=/ccache CCACHE_MAXSIZE=2G && \
         mkdir -p ${BUILD_ROOT} && \
-        cd /build-cache && \
-        cmake -GNinja \
-        -DVCPKG_MANIFEST_MODE=ON \
-        -DVCPKG_MANIFEST_DIR=/core \
-        -DCMAKE_TOOLCHAIN_FILE=/opt/vcpkg/scripts/buildsystems/vcpkg.cmake \
-        -DPYTHON_BIN=${CORE_PYTHON} \
-        -DCMAKE_BUILD_TYPE=Release \
-        -DCMAKE_CXX_FLAGS_RELEASE="-O3 -w" \
-        -DCMAKE_C_FLAGS_RELEASE="-O3 -w" \
-        -DEO_CORE_OUTPUT_DIR=/build-cache/package/bin \
-        -DEO_CORE_TOOLS_DIR=/build-cache/package/tools \
-        /core && \
-        cmake --build . && \
-        cp -r package/* ${BUILD_ROOT}
+        ${CORE_CCACHE:+ccache --zero-stats} && \
+        /core/scripts/build.sh --build-dir /build-cache --output /build-cache/package ${CORE_CCACHE:+--ccache} && \
+        ${CORE_CCACHE:+ccache --show-stats} && \
+        cp -r /build-cache/package/* ${BUILD_ROOT}

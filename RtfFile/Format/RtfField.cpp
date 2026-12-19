@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include <boost/algorithm/string.hpp>
 
@@ -83,14 +98,14 @@ int OOXFieldInsertText::GetType()
 }
 std::wstring OOXFieldInsertText::RenderToRtf(RenderParameter oRenderParameter)
 {
-	if( NULL != m_oText )
+	if( nullptr != m_oText )
 		return m_oText->RenderToRtf( oRenderParameter );
 	else
 		return L"";
 }
 std::wstring OOXFieldInsertText::RenderToOOX(RenderParameter oRenderParameter)
 {
-	if( NULL != m_oText )
+	if( nullptr != m_oText )
 	{
         std::wstring sResult;
 		sResult += L"<w:r>";
@@ -113,12 +128,11 @@ int OOXFieldSeparate::GetType()
 {
 	return TYPE_OOX_FIELD;
 }
-std::wstring OOXFieldSeparate::RenderToRtf(RenderParameter oRenderParameter)
+std::wstring OOXFieldSeparate::RenderToRtf(RenderParameter /*oRenderParameter*/)
 {
-	std::wstring sResult;
 	return L"}{\\fldrslt";
 }
-std::wstring OOXFieldSeparate::RenderToOOX(RenderParameter oRenderParameter)
+std::wstring OOXFieldSeparate::RenderToOOX(RenderParameter /*oRenderParameter*/)
 {
 	return L"<w:fldChar w:fldCharType=\"separate\"/>";
 }
@@ -127,12 +141,11 @@ int OOXFieldEnd::GetType()
 {
 	return TYPE_OOX_FIELD;
 }
-std::wstring OOXFieldEnd::RenderToRtf(RenderParameter oRenderParameter)
+std::wstring OOXFieldEnd::RenderToRtf(RenderParameter /*oRenderParameter*/)
 {
-	std::wstring sResult;
 	return L"}}";
 }
-std::wstring OOXFieldEnd::RenderToOOX(RenderParameter oRenderParameter)
+std::wstring OOXFieldEnd::RenderToOOX(RenderParameter /*oRenderParameter*/)
 {
 	return L"<w:fldChar w:fldCharType=\"end\"/>";
 }
@@ -144,11 +157,11 @@ int RtfFormField::GetType()
 {
 	return TYPE_OOX_FORMFIELD;
 }
-std::wstring RtfFormField::RenderToRtf(RenderParameter oRenderParameter)
+std::wstring RtfFormField::RenderToRtf(RenderParameter /*oRenderParameter*/)
 {
 	return L"";
 }
-std::wstring RtfFormField::RenderToOOX(RenderParameter oRenderParameter)
+std::wstring RtfFormField::RenderToOOX(RenderParameter /*oRenderParameter*/)
 {
 	return L"";
 }
@@ -169,15 +182,12 @@ void RtfFieldInst::SetDefault()
 {
 	m_pTextItems = TextItemContainerPtr( new TextItemContainer() );
 }
-std::wstring RtfFieldInst::RenderToRtf(RenderParameter oRenderParameter)
+std::wstring RtfFieldInst::RenderToRtf(RenderParameter /*oRenderParameter*/)
 {
 	return L"";
 }
 std::wstring RtfFieldInst::RenderToOOX(RenderParameter oRenderParameter)
 {
-	RtfDocument*	pRtfDocument	= static_cast<RtfDocument*>	(oRenderParameter.poDocument);
-	OOXWriter*		pOOXWriter		= static_cast<OOXWriter*>	(oRenderParameter.poWriter);
-	
 	if (m_pTextItems)
 		return m_pTextItems->RenderToOOX(oRenderParameter);
 	else 
@@ -240,7 +250,7 @@ std::wstring RtfField::RenderToRtf(RenderParameter oRenderParameter)
 	
 	sResult += m_pInsert->m_pTextItems->RenderToRtf( oNewParam );
 	
-	if( true == m_bReferenceToEndnote )
+	if( m_bReferenceToEndnote )
 		sResult +=  L"\\fldalt";
 
     if( !m_sData.empty() )
@@ -261,7 +271,7 @@ std::wstring RtfField::RenderToOOX(RenderParameter oRenderParameter)
 	
     std::wstring sResult;
 	
-	if( true == m_bTextOnly )
+	if( m_bTextOnly )
 	{
 		RenderParameter oNewParam = oRenderParameter;
 		oNewParam.nType = RENDER_TO_OOX_PARAM_RUN;
@@ -369,14 +379,14 @@ std::wstring RtfField::RenderToOOX(RenderParameter oRenderParameter)
 				else
 					sResult += L"<w:calcOnExit w:val=\"0\"/>";
 
-				if (false == m_pInsert->m_pFormField->entrymcr.empty())
+				if ( !m_pInsert->m_pFormField->entrymcr.empty() )
 					sResult += L"<w:entryMacro w:val=\"" + m_pInsert->m_pFormField->entrymcr + L"\"/>";
-				if (false == m_pInsert->m_pFormField->exitmcr.empty())
+				if ( !m_pInsert->m_pFormField->exitmcr.empty() )
 					sResult += L"<w:exitMacro w:val=\"" + m_pInsert->m_pFormField->exitmcr + L"\"/>";
 
-				if (false == m_pInsert->m_pFormField->helptext.empty())
+				if ( !m_pInsert->m_pFormField->helptext.empty() )
 					sResult += L"<w:helpText w:type=\"text\" w:val=\"" + XmlUtils::EncodeXmlString(m_pInsert->m_pFormField->helptext) + L"\"/>";
-				if (false == m_pInsert->m_pFormField->stattext.empty())
+				if ( !m_pInsert->m_pFormField->stattext.empty() )
 					sResult += L"<w:statusText w:type=\"text\" w:val=\"" + XmlUtils::EncodeXmlString(m_pInsert->m_pFormField->stattext) + L"\"/>";
 				
 				if (m_pInsert->m_pFormField->type == 0)
@@ -389,10 +399,11 @@ std::wstring RtfField::RenderToOOX(RenderParameter oRenderParameter)
 					case 3: sResult += L"<w:type w:val=\"currentDate\"/>"; break;
 					case 4: sResult += L"<w:type w:val=\"currentTime\"/>"; break;
 					case 5: sResult += L"<w:type w:val=\"calculated\"/>"; break;
+					default: break;
 					}
-					if (false == m_pInsert->m_pFormField->deftext.empty())
+					if ( !m_pInsert->m_pFormField->deftext.empty() )
 						sResult += L"<w:default w:val=\"" + XmlUtils::EncodeXmlString(m_pInsert->m_pFormField->deftext) + L"\"/>";
-					if (false == m_pInsert->m_pFormField->format.empty())
+					if ( !m_pInsert->m_pFormField->format.empty() )
 						sResult += L"<w:format w:val=\"" + XmlUtils::EncodeXmlString(m_pInsert->m_pFormField->format) + L"\"/>";
 					if (m_pInsert->m_pFormField->maxlen > 0)
 						sResult += L"<w:maxLength w:val=\"" + std::to_wstring(m_pInsert->m_pFormField->maxlen) + L"\"/>";

@@ -1,26 +1,41 @@
 /*
- *(c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
- * modify it under the terms of the GNU Affero General Public License(AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "TxtRenderer.h"
@@ -157,7 +172,7 @@ void CTxtRenderer::CTxtRendererImpl::AddText(const unsigned int* pUnicodes, unsi
 	const double split_distance = w * c_dSPLIT_WIDTH_COEF;
 	const double space_distance = w * c_dSPACE_WIDTH_COEF;
 	double y_precision = c_dY_PRECISION_MM;
-	if (m_bIsFontSizeDecrease) y_precision *= 3; // for posible super/sub script
+	if (m_bIsFontSizeDecrease) y_precision *= 3; // for possible super/sub script
 
 	std::wstring new_text = text_utf32.ToStdWString();
 	if (m_pCurrLine != nullptr && fabs(m_pCurrLine->dBot - b) < y_precision)
@@ -612,7 +627,7 @@ HRESULT CTxtRenderer::CommandDrawTextCHAR(const LONG& lUnicode,
 }
 
 HRESULT CTxtRenderer::CommandDrawTextExCHAR(const LONG& lUnicode,
-                                                    const LONG& lGid,
+                                                    const LONG& /*lGid*/,
                                                     const double& dX,
                                                     const double& dY,
                                                     const double& dW,
@@ -640,8 +655,8 @@ HRESULT CTxtRenderer::CommandDrawText(const std::wstring& wsUnicodeText,
 }
 
 HRESULT CTxtRenderer::CommandDrawTextEx(const std::wstring& wsUnicodeText,
-                                                const unsigned int* pGids,
-                                                const unsigned int nGidsCount,
+                                                const unsigned int* /*pGids*/,
+                                                const unsigned int /*nGidsCount*/,
                                                 const double& dX,
                                                 const double& dY,
                                                 const double& dW,
@@ -739,42 +754,42 @@ HRESULT CTxtRenderer::PathCommandGetCurrentPoint(double* dX, double* dY)
 	return S_FALSE;
 }
 
-HRESULT CTxtRenderer::PathCommandTextCHAR(const LONG& lUnicode,
-                                                  const double& dX,
-                                                  const double& dY,
-                                                  const double& dW,
-                                                  const double& dH)
+HRESULT CTxtRenderer::PathCommandTextCHAR(const LONG& /*lUnicode*/,
+                                                  const double& /*dX*/,
+                                                  const double& /*dY*/,
+                                                  const double& /*dW*/,
+                                                  const double& /*dH*/)
 {
 	// TODO
 	return S_OK;
 }
 
-HRESULT CTxtRenderer::PathCommandTextExCHAR(const LONG& lUnicode,
-                                                    const LONG& lGid,
-                                                    const double& dX,
-                                                    const double& dY,
-                                                    const double& dW,
-                                                    const double& dH)
+HRESULT CTxtRenderer::PathCommandTextExCHAR(const LONG& /*lUnicode*/,
+                                                    const LONG& /*lGid*/,
+                                                    const double& /*dX*/,
+                                                    const double& /*dY*/,
+                                                    const double& /*dW*/,
+                                                    const double& /*dH*/)
 {
 	return S_OK;
 }
 
-HRESULT CTxtRenderer::PathCommandText(const std::wstring& wsUnicodeText,
-                                              const double& dX,
-                                              const double& dY,
-                                              const double& dW,
-                                              const double& dH)
+HRESULT CTxtRenderer::PathCommandText(const std::wstring& /*wsUnicodeText*/,
+                                              const double& /*dX*/,
+                                              const double& /*dY*/,
+                                              const double& /*dW*/,
+                                              const double& /*dH*/)
 {
 	return S_OK;
 }
 
-HRESULT CTxtRenderer::PathCommandTextEx(const std::wstring& wsUnicodeText,
-                                                const unsigned int* pGids,
-                                                const unsigned int nGidsCount,
-                                                const double& dX,
-                                                const double& dY,
-                                                const double& dW,
-                                                const double& dH)
+HRESULT CTxtRenderer::PathCommandTextEx(const std::wstring& /*wsUnicodeText*/,
+                                                const unsigned int* /*pGids*/,
+                                                const unsigned int /*nGidsCount*/,
+                                                const double& /*dX*/,
+                                                const double& /*dY*/,
+                                                const double& /*dW*/,
+                                                const double& /*dH*/)
 {
 	return S_OK;
 }

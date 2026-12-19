@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #ifndef _PDF_READER_RENDERER_OUTPUTDEV_H
 #define _PDF_READER_RENDERER_OUTPUTDEV_H
@@ -87,7 +102,7 @@ namespace PdfReader
 	class RendererOutputDev : public OutputDev
 	{
 	public:
-		RendererOutputDev(IRenderer* pRenderer, NSFonts::IFontManager* pFontManager, CPdfFontList* pFontList = NULL);
+		RendererOutputDev(IRenderer* pRenderer, NSFonts::IFontManager* pFontManager, CPdfFontList* pFontList = nullptr);
 		virtual ~RendererOutputDev();
 
 		virtual GBool upsideDown() override
@@ -140,7 +155,7 @@ namespace PdfReader
 		}
 		virtual GBool useSimpleTilingPatternFill()
 		{
-			if (NULL == m_pRenderer)
+			if (nullptr == m_pRenderer)
 				return false;
 
 			// TODO: m_pRenderer->GetAdditionalParam(L"TilingHtmlPattern");
@@ -149,7 +164,7 @@ namespace PdfReader
 		}
 		virtual GBool isStopped()
 		{
-			if (NULL != m_pbBreak)
+			if (nullptr != m_pbBreak)
 				return *m_pbBreak;
 			else
 				return false;
@@ -248,7 +263,7 @@ namespace PdfReader
 			GfxClip* pClip;
 			GfxTextClip* pTextClip;
 
-			GfxOutputState() : pGState(NULL), pSoftMask(NULL), pClip(NULL), pTextClip(NULL) {}
+			GfxOutputState() : pGState(nullptr), pSoftMask(nullptr), pClip(nullptr), pTextClip(nullptr) {}
 			~GfxOutputState()
 			{
 				RELEASEOBJECT(pClip);
@@ -260,13 +275,13 @@ namespace PdfReader
 			bool bKnockout;
 			GfxColorSpace* pBlendingCS;
 
-			GfxOutputCS() : bKnockout(false), pBlendingCS(NULL) {}
+			GfxOutputCS() : bKnockout(false), pBlendingCS(nullptr) {}
 		};
 
-		void DoPath(GfxState *pGState, GfxPath *pPath, double dPageHeight, double *pCTM, GfxClipMatrix* pCTM2 = NULL);
+		void DoPath(GfxState *pGState, GfxPath *pPath, double dPageHeight, double *pCTM, GfxClipMatrix* pCTM2 = nullptr);
 		void ClipToText(const std::wstring& wsFontName, const std::wstring& wsFontPath, double dFontSize, int nFontStyle, double* pMatrix, const std::wstring& wsText, double dX, double dY, double dWidth = 0, double dHeight = 0, double dBaseLineOffset = 0);
 		void AddClip(GfxState* pGState, GfxOutputState* pState, int nIndex);
-		void AddTextClip(GfxState* pGState, GfxOutputState* pState = NULL);
+		void AddTextClip(GfxState* pGState, GfxOutputState* pState = nullptr);
 		void UpdateAllClip(GfxState *pGState);
 		void DoTransform(double *pMatrix, double *pdShiftX, double *pdShiftY, bool bText = false);
 	private:

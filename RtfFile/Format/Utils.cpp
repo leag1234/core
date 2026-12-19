@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "Utils.h"
@@ -116,6 +131,7 @@ int RtfUtility::convertDateTime (const std::wstring & dt_)
 	}
 	catch(...)
 	{
+		(void)0; // keep the default value
 	}
 
 	return result;
@@ -163,7 +179,7 @@ void RtfUtility::RtfInternalEncoder::DecodeFromFile( std::wstring& sFilename, NF
 {
 	NSFile::CFileBinary file;
 
-	if (false == file.OpenFile(sFilename)) return;
+	if (!file.OpenFile(sFilename)) return;
 
 	DWORD dwBytesRead = 0;
 	BYTE byteBuffer[ BUF_SIZE ];
@@ -192,62 +208,66 @@ void RtfUtility::RtfInternalEncoder::DecodeFromFile( std::wstring& sFilename, NF
 
 float RtfUtility::String2Percent( std::wstring sValue )
 {
-	int nPosition;
-	if( (nPosition = (int)sValue.find( L"f" )) != -1 )
+	int nPosition = (int)sValue.find( L"f" );
+	if( nPosition != -1 )
 	{
 		sValue = sValue.substr(0, nPosition );
 		int dResult = Strings::ToInteger( sValue );
 		return (float)(1.0 * dResult / 65536);
 	}
-	else if( (nPosition = (int)sValue.find( L"%" )) != -1 )
+	nPosition = (int)sValue.find( L"%" );
+	if( nPosition != -1 )
 	{
 		sValue = sValue.substr(0, nPosition );
 		return (float)Strings::ToDouble( sValue ) / 100;
 	}
-	else
-		return 0;
+	return 0;
 }
 int RtfUtility::String2Twips( std::wstring sValue )
 {
-	int nPosition;
-	if( (nPosition = (int)sValue.find( L"pt" )) != -1 )
+	int nPosition = (int)sValue.find( L"pt" );
+	if( nPosition != -1 )
 	{
 		sValue = sValue.substr(0,  nPosition );
 		float dResult = (float)Strings::ToDouble( sValue );
 		return pt2Twip( dResult );
 	}
-	else if( (nPosition = (int)sValue.find( L"in" )) != -1 )
+	nPosition = (int)sValue.find( L"in" );
+	if( nPosition != -1 )
 	{
 		sValue = sValue.substr(0,  nPosition );
 		float dResult = (float)Strings::ToDouble( sValue );
 		return in2Twip(dResult);
 	}
-	else if( (nPosition = (int)sValue.find( L"cm" )) != -1 )
+	nPosition = (int)sValue.find( L"cm" );
+	if( nPosition != -1 )
 	{
 		sValue = sValue.substr(0,  nPosition );
 		float dResult = (float)Strings::ToDouble( sValue );
 		return cm2Twip(dResult);
 	}
-	else if( (nPosition = (int)sValue.find( L"mm" )) != -1 )
+	nPosition = (int)sValue.find( L"mm" );
+	if( nPosition != -1 )
 	{
 		sValue = sValue.substr(0,  nPosition );
 		float dResult = (float)Strings::ToDouble( sValue );
 		return mm2Twip(dResult);
 	}
-	else if( (nPosition = (int)sValue.find( L"pc" )) != -1 )
+	nPosition = (int)sValue.find( L"pc" );
+	if( nPosition != -1 )
 	{
 		sValue = sValue.substr(0,  nPosition );
 		float dResult = (float)Strings::ToDouble( sValue );
 		return pc2Twip(dResult);
 	}
-	else if( (nPosition = (int)sValue.find( L"pi" )) != -1 )
+	nPosition = (int)sValue.find( L"pi" );
+	if( nPosition != -1 )
 	{
 		sValue = sValue.substr(0,  nPosition );
 		float dResult = (float)Strings::ToDouble( sValue );
 		return pc2Twip(dResult);
 	}
-	else
-		return Strings::ToInteger( sValue );
+	return Strings::ToInteger( sValue );
 }
 int RtfUtility::px2Twip(int px)
 {
@@ -283,11 +303,11 @@ int RtfUtility::pt2HalfPt(float pt)
 }
 int RtfUtility::Twips2Emu(int pt)
 {
-	return (int)(pt * 635);
+	return pt * 635;
 }
 int RtfUtility::Emu2Twips(int pt)
 {
-	return (int)(pt / 635);
+	return pt / 635;
 }
 float RtfUtility::Emu2Pt(int emu)
 {
@@ -299,11 +319,11 @@ int RtfUtility::Pt2Emu(int pt)
 }
 void RtfUtility::WriteDataToFileBinary(std::wstring& sFilename, BYTE* pbData, size_t nLength)
 {
-	if( NULL == pbData )
+	if( nullptr == pbData )
 		return;
 
 	NSFile::CFileBinary file;
-	if (false == file.CreateFileW(sFilename)) return;
+	if (!file.CreateFileW(sFilename)) return;
 
 	file.WriteFile(pbData, (DWORD)nLength);
 	file.CloseFile();
@@ -312,7 +332,7 @@ void RtfUtility::WriteDataToFile(std::wstring& sFilename, std::wstring& sData)
 {
 	NSFile::CFileBinary file;
 
-	if (false == file.CreateFileW(sFilename)) return;
+	if (!file.CreateFileW(sFilename)) return;
 
 	wchar_t * buf  = (wchar_t *)sData.c_str();
 	size_t nLengthText	= sData.length();

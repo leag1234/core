@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "PathObject.h"
 
 #include "src/Utils/Utils.h"
@@ -237,11 +277,19 @@ IPathElement* CStartElement::ReadFromArray(std::vector<std::string>::const_itera
 	if (nullptr == pElement)
 		return nullptr;
 
-	if (StringToDouble(*itBegin++, pElement->m_dX) && StringToDouble(*itBegin++, pElement->m_dY))
-		return pElement;
+	if (!StringToDouble(*itBegin++, pElement->m_dX))
+	{
+		delete pElement;
+		return nullptr;
+	}
 
-	delete pElement;
-	return nullptr;
+	if (!StringToDouble(*itBegin++, pElement->m_dY))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	return pElement;
 }
 
 void CStartElement::Draw(IRenderer* pRenderer) const
@@ -263,11 +311,19 @@ IPathElement* CMoveElement::ReadFromArray(std::vector<std::string>::const_iterat
 	if (nullptr == pElement)
 		return nullptr;
 
-	if (StringToDouble(*itBegin++, pElement->m_dX) && StringToDouble(*itBegin++, pElement->m_dY))
-		return pElement;
+	if (!StringToDouble(*itBegin++, pElement->m_dX))
+	{
+		delete pElement;
+		return nullptr;
+	}
 
-	delete pElement;
-	return nullptr;
+	if (!StringToDouble(*itBegin++, pElement->m_dY))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	return pElement;
 }
 
 void CMoveElement::Draw(IRenderer* pRenderer) const
@@ -289,11 +345,19 @@ IPathElement* CLineElement::ReadFromArray(std::vector<std::string>::const_iterat
 	if (nullptr == pElement)
 		return nullptr;
 
-	if (StringToDouble(*itBegin++, pElement->m_dX) && StringToDouble(*itBegin++, pElement->m_dY))
-		return pElement;
+	if (!StringToDouble(*itBegin++, pElement->m_dX))
+	{
+		delete pElement;
+		return nullptr;
+	}
 
-	delete pElement;
-	return nullptr;
+	if (!StringToDouble(*itBegin++, pElement->m_dY))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	return pElement;
 }
 
 void CLineElement::Draw(IRenderer* pRenderer) const
@@ -315,12 +379,31 @@ IPathElement* CBezierCurve2Element::ReadFromArray(std::vector<std::string>::cons
 	if (nullptr == pElement)
 		return nullptr;
 
-	if (StringToDouble(*itBegin++, pElement->m_dX1) && StringToDouble(*itBegin++, pElement->m_dY1) &&
-	    StringToDouble(*itBegin++, pElement->m_dX2) && StringToDouble(*itBegin++, pElement->m_dY2))
-		return pElement;
+	if (!StringToDouble(*itBegin++, pElement->m_dX1))
+	{
+		delete pElement;
+		return nullptr;
+	}
 
-	delete pElement;
-	return nullptr;
+	if (!StringToDouble(*itBegin++, pElement->m_dY1))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	if (!StringToDouble(*itBegin++, pElement->m_dX2))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	if (!StringToDouble(*itBegin++, pElement->m_dY2))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	return pElement;
 }
 
 void CBezierCurve2Element::Draw(IRenderer* pRenderer) const
@@ -346,13 +429,43 @@ IPathElement* CBezierCurveElement::ReadFromArray(std::vector<std::string>::const
 	if (nullptr == pElement)
 		return nullptr;
 
-	if (StringToDouble(*itBegin++, pElement->m_dX1) && StringToDouble(*itBegin++, pElement->m_dY1) &&
-	    StringToDouble(*itBegin++, pElement->m_dX2) && StringToDouble(*itBegin++, pElement->m_dY2) &&
-	    StringToDouble(*itBegin++, pElement->m_dX3) && StringToDouble(*itBegin++, pElement->m_dY3))
-		return pElement;
+	if (!StringToDouble(*itBegin++, pElement->m_dX1))
+	{
+		delete pElement;
+		return nullptr;
+	}
 
-	delete pElement;
-	return nullptr;
+	if (!StringToDouble(*itBegin++, pElement->m_dY1))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	if (!StringToDouble(*itBegin++, pElement->m_dX2))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	if (!StringToDouble(*itBegin++, pElement->m_dY2))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	if (!StringToDouble(*itBegin++, pElement->m_dX3))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	if (!StringToDouble(*itBegin++, pElement->m_dY3))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	return pElement;
 }
 
 void CBezierCurveElement::Draw(IRenderer* pRenderer) const
@@ -375,14 +488,49 @@ IPathElement* CArcElement::ReadFromArray(std::vector<std::string>::const_iterato
 	if (nullptr == pElement)
 		return nullptr;
 
-	if (StringToDouble (*itBegin++, pElement->m_dRadiusX) && StringToDouble (*itBegin++, pElement->m_dRadiusY) &&
-	    StringToDouble (*itBegin++, pElement->m_dAngle)   && StringToBoolean(*itBegin++, pElement->m_bLarge)   &&
-	    StringToBoolean(*itBegin++, pElement->m_bSweep)   && StringToDouble (*itBegin++, pElement->m_dX)       &&
-	    StringToDouble (*itBegin++, pElement->m_dY))
-		return pElement;
+	if (!StringToDouble(*itBegin++, pElement->m_dRadiusX))
+	{
+		delete pElement;
+		return nullptr;
+	}
 
-	delete pElement;
-	return nullptr;
+	if (!StringToDouble(*itBegin++, pElement->m_dRadiusY))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	if (!StringToDouble(*itBegin++, pElement->m_dAngle))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	if (!StringToBoolean(*itBegin++, pElement->m_bLarge))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	if (!StringToBoolean(*itBegin++, pElement->m_bSweep))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	if (!StringToDouble(*itBegin++, pElement->m_dX))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	if (!StringToDouble(*itBegin++, pElement->m_dY))
+	{
+		delete pElement;
+		return nullptr;
+	}
+
+	return pElement;
 }
 
 void CArcElement::Draw(IRenderer* pRenderer) const

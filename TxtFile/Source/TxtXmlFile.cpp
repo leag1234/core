@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "TxtXmlFile.h"
 
@@ -87,8 +102,7 @@ static void ParseTxtOptions(const std::wstring & sXmlOptions, int &encoding, int
 
 _UINT32 CTxtXmlFile::txt_LoadFromFile(const std::wstring & sSrcFileName, const std::wstring & sDstPath, const std::wstring & sXMLOptions)
 {
-	Writers::FileWriter *pDocxWriter =  new Writers::FileWriter(sDstPath, L"", true, 1, NULL, L"");
-	if (pDocxWriter == NULL) return AVS_FILEUTILS_ERROR_CONVERT;
+	Writers::FileWriter *pDocxWriter =  new Writers::FileWriter(sDstPath, L"", true, 1, nullptr, L"");
 
 	CreateDocxEmpty(sDstPath, pDocxWriter);
 
@@ -111,7 +125,7 @@ _UINT32 CTxtXmlFile::txt_LoadFromFile(const std::wstring & sSrcFileName, const s
 	pDocxWriter->get_document_writer().Write(); //overwrite document.xml
 
 	delete pDocxWriter;
-	pDocxWriter = NULL;
+	pDocxWriter = nullptr;
 
 	return 0;
 }
@@ -140,11 +154,7 @@ _UINT32 CTxtXmlFile::txt_SaveToFile(const std::wstring & sDstFileName, const std
 				result = converter.writeAnsi(sDstFileName);
 			else if (encoding == EncodingType::BigEndian)
 				result = converter.writeBigEndian(sDstFileName);
-			else if (encoding > 0) //code page
-			{
-				result = converter.write(sDstFileName);
-			}
-			else //auto define
+			else //code page or auto define
 				result = converter.write(sDstFileName);
 		}
 	}
@@ -172,10 +182,6 @@ void CTxtXmlFile::CreateDocxEmpty(const std::wstring & _strDirectory, Writers::F
 	OOX::CPath pathWordRels = pathWord + FILE_SEPARATOR_STR + _T("_rels");
 	NSDirectory::CreateDirectory(pathWordRels.GetPath());
 
-	//media
-	OOX::CPath pathMedia = pathWord + FILE_SEPARATOR_STR + _T("media");
-	std::wstring sMediaPath = pathMedia.GetPath();
-
 	// theme
 	OOX::CPath pathTheme = pathWord + FILE_SEPARATOR_STR + _T("theme");
 	NSDirectory::CreateDirectory(pathTheme.GetPath());
@@ -196,30 +202,24 @@ void CTxtXmlFile::CreateDocxEmpty(const std::wstring & _strDirectory, Writers::F
 	
 	OOX::CPath DocProps = std::wstring(_T("docProps"));
 
-	OOX::CApp* pApp = new OOX::CApp(NULL);
-	if (pApp)
-	{
-		std::wstring sApplication = NSSystemUtils::GetEnvVariable(NSSystemUtils::gc_EnvApplicationName);
-		if (sApplication.empty())
-			sApplication = NSSystemUtils::gc_EnvApplicationNameDefault;
+	OOX::CApp* pApp = new OOX::CApp(nullptr);
+	std::wstring sApplication = NSSystemUtils::GetEnvVariable(NSSystemUtils::gc_EnvApplicationName);
+	if (sApplication.empty())
+		sApplication = NSSystemUtils::gc_EnvApplicationNameDefault;
 #if defined(INTVER)
-		std::string s = VALUE2STR(INTVER);
-		sApplication += L"/" + std::wstring(s.begin(), s.end());
+	std::string s = VALUE2STR(INTVER);
+	sApplication += L"/" + std::wstring(s.begin(), s.end());
 #endif
-		pApp->m_sApplication = sApplication;
-		pApp->SetDefaults();
-		
-		pApp->write(pathDocProps + FILE_SEPARATOR_STR + _T("app.xml"), DocProps, oContentTypes);
-		delete pApp;
-	}
-	OOX::CCore* pCore = new OOX::CCore(NULL);
-	if (pCore)
-	{
-		pCore->SetCreator(_T(""));
-		pCore->SetLastModifiedBy(_T(""));
-		pCore->write(pathDocProps + FILE_SEPARATOR_STR + _T("core.xml"), DocProps, oContentTypes);
-		delete pCore;
-	}
+	pApp->m_sApplication = sApplication;
+	pApp->SetDefaults();
+	
+	pApp->write(pathDocProps + FILE_SEPARATOR_STR + _T("app.xml"), DocProps, oContentTypes);
+	delete pApp;
+	OOX::CCore* pCore = new OOX::CCore(nullptr);
+	pCore->SetCreator(_T(""));
+	pCore->SetLastModifiedBy(_T(""));
+	pCore->write(pathDocProps + FILE_SEPARATOR_STR + _T("core.xml"), DocProps, oContentTypes);
+	delete pCore;
 	/////////////////////////////////////////////////////////////////////////////////////
 	pDocxWriter->m_oTheme.Write(strDirectory);
 	pDocxWriter->get_style_writers().Write();

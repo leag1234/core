@@ -1,38 +1,52 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "ZipUtilsCP.h"
+#include <mz.h>
+#include <mz_zip.h>
 #include <memory>
 #include <algorithm>
 #include "../../DesktopEditor/common/Directory.h"
 #include "../../DesktopEditor/common/Path.h"
-#include "../../DesktopEditor/common/PackagePath.h"
-#include <new>
 
 #if !defined(_WIN32) && !defined (_WIN64)
 #include <unistd.h>
-#include <dirent.h>
 #include <sys/stat.h>
 #endif
 
@@ -43,7 +57,7 @@ unzFile unzOpenHelp(const wchar_t* filename);
 
 namespace ZLibZipUtils
 {
-	// Fixed conversion budgets apply before any extraction or header-sized allocation.
+	// ElixirOffice: fixed conversion budgets, checked before any extraction or header-sized allocation (zip bombs).
 	static const unsigned long long MaxArchiveEntries = 50000;
 	static const unsigned long long MaxEntryBytes = 256ULL * 1024 * 1024;
 	static const unsigned long long MaxArchiveBytes = 1024ULL * 1024 * 1024;
@@ -61,13 +75,12 @@ namespace ZLibZipUtils
 		for (unsigned long long i = 0; i < global.number_entry; ++i)
 		{
 			unz_file_info64 info;
-			if (unzGetCurrentFileInfo64(uf, &info, NULL, 0, NULL, 0, NULL, 0) != UNZ_OK ||
+			if (unzGetCurrentFileInfo64(uf, &info, nullptr, 0, nullptr, 0, nullptr, 0) != UNZ_OK ||
 				info.uncompressed_size > MaxEntryBytes ||
 				info.uncompressed_size > MaxArchiveBytes - total)
 				return false;
 			if (info.uncompressed_size > CompressionRatioMinimum &&
-				info.compressed_size < (info.uncompressed_size +
-					MaxCompressionRatio - 1) / MaxCompressionRatio)
+				info.compressed_size < (info.uncompressed_size + MaxCompressionRatio - 1) / MaxCompressionRatio)
 				return false;
 			total += info.uncompressed_size;
 			if (i + 1 < global.number_entry && unzGoToNextFile(uf) != UNZ_OK)
@@ -96,8 +109,8 @@ namespace ZLibZipUtils
 		unzFile Get();
 
 	private:
-		unzFile m_unzFile {NULL};
-		BUFFER_IO* m_buffer {NULL};
+		unzFile m_unzFile {nullptr};
+		BUFFER_IO* m_buffer {nullptr};
 	};
 
 	CunzFileWrapped::~CunzFileWrapped()
@@ -108,12 +121,9 @@ namespace ZLibZipUtils
 	void CunzFileWrapped::Open(const wchar_t* filename)
 	{
 		Close();
-		if(filename != NULL)
+		if(filename != nullptr)
 		{
-			int old = zlip_get_addition_flag();
-			zlip_set_addition_flag(old | ZLIB_ADDON_FLAG_READ_ONLY);
 			m_unzFile = unzOpenHelp(filename);
-			zlip_set_addition_flag(old);
 		}
 	}
 
@@ -121,19 +131,14 @@ namespace ZLibZipUtils
 	{
 		Close();
 		m_buffer = new BUFFER_IO;
-		if ((data != NULL) && (len != 0))
+		if ((data != nullptr) && (len != 0))
 		{
-			int old = zlip_get_addition_flag();
-			zlip_set_addition_flag(old | ZLIB_ADDON_FLAG_READ_ONLY);
-
 			m_buffer->buffer = data;
 			m_buffer->nSize  = len;
 
 			zlib_filefunc_def ffunc;
 			fill_buffer_filefunc(&ffunc, m_buffer);
-			m_unzFile = unzOpen2(NULL, &ffunc);
-
-			zlip_set_addition_flag(old);
+			m_unzFile = unzOpen2(nullptr, &ffunc);
 		}
 	}
 	int CunzFileWrapped::Close()
@@ -141,7 +146,7 @@ namespace ZLibZipUtils
 		int err = 0;
 		if(m_unzFile)
 			err = unzClose(m_unzFile);
-		m_unzFile = NULL;
+		m_unzFile = nullptr;
 
 		RELEASEOBJECT(m_buffer)
 		return err;
@@ -154,41 +159,32 @@ namespace ZLibZipUtils
 
 	zipFile zipOpenHelp(const wchar_t* filename)
 	{
-#if defined(_WIN32) || defined (_WIN64)
-		zlib_filefunc64_def ffunc;
-		fill_win32_filefunc64W(&ffunc);
-		zipFile zf = zipOpen2_64(filename, APPEND_STATUS_CREATE, NULL, &ffunc);
-#else
 #ifdef _IOS
 		std::string filePath = NSFile::NSIOS::GetFileSystemRepresentation(filename);
 		zipFile zf = filePath.empty() ? NULL : zipOpen(filePath.c_str(), APPEND_STATUS_CREATE);
 #else
-		BYTE* pUtf8 = NULL;
+		BYTE* pUtf8 = nullptr;
 		LONG lLen = 0;
 		NSFile::CUtf8Converter::GetUtf8StringFromUnicode(filename, wcslen(filename), pUtf8, lLen, false);
 		zipFile zf = zipOpen( (char*)pUtf8, APPEND_STATUS_CREATE );
 		delete [] pUtf8;
 #endif
-#endif
+		// Write CRC and sizes into the seekable output's local headers.
+		if (zf)
+			mz_zip_set_data_descriptor(zipGetHandle_MZ(zf), 0);
 		return zf;
 	}
 	unzFile unzOpenHelp(const wchar_t* filename)
 	{
-#if defined(_WIN32) || defined (_WIN64)
-		zlib_filefunc64_def ffunc;
-		fill_win32_filefunc64W(&ffunc);
-		unzFile uf = unzOpen2_64(filename, &ffunc);
-#else
 #ifdef _IOS
 		std::string filePath = NSFile::NSIOS::GetFileSystemRepresentation(filename);
 		unzFile uf = filePath.empty() ? NULL : unzOpen(filePath.c_str());
 #else
-		BYTE* pUtf8 = NULL;
+		BYTE* pUtf8 = nullptr;
 		LONG lLen = 0;
 		NSFile::CUtf8Converter::GetUtf8StringFromUnicode(filename, wcslen(filename), pUtf8, lLen, false);
 		unzFile uf = unzOpen( (char*)pUtf8 );
 		delete [] pUtf8;
-#endif
 #endif
 		return uf;
 	}
@@ -235,10 +231,9 @@ namespace ZLibZipUtils
 #endif
 	}
 	static void change_file_date( const wchar_t *filename, uLong dosdate, tm_unz tmu_date );
-	static int do_extract_currentfile( unzFile uf, const wchar_t* unzip_dir, const int* popt_extract_without_path, int* popt_overwrite, const char* password, bool is_replace_slash = false );
-	static int do_extract( unzFile uf, const wchar_t* unzip_dir, int opt_extract_without_path, int opt_overwrite, const char* password, const OnProgressCallback* progress );
+	static int do_extract_currentfile( unzFile uf, const wchar_t* unzip_dir, const int* popt_extract_without_path, int* popt_overwrite, const char* password, bool is_replace_slash = false, bool check_escape_path = true );
+	static int do_extract( unzFile uf, const wchar_t* unzip_dir, int opt_extract_without_path, int opt_overwrite, const char* password, const OnProgressCallback* progress, bool check_escape_path = true );
 
-	static bool get_file(unzFile uf, BYTE* arr, uInt array_size, const char* password);
 	static bool is_file_in_archive(unzFile uf, const wchar_t *filename);
 	static bool current_file_is_find(unzFile uf, const wchar_t *filename);
 	static bool get_file_in_archive(unzFile uf, const wchar_t *filePathInZip, BYTE** fileInBytes, ULONG& nFileSize);
@@ -267,47 +262,109 @@ namespace ZLibZipUtils
 		}
 	}
 
-	// Unsupported names can be skipped, but a path escape always aborts.
-	static int EntryPathDecision(std::wstring name)
+	// A zip entry name is attacker controlled text, so it may not be allowed to
+	// decide where a file is written. Refuse a name that is absolute, carries a
+	// drive or UNC prefix, or holds a ".." segment. The test walks the segments
+	// instead of looking at the beginning of the string, because a name that
+	// starts with a separator ("//.././../etc") reaches the parent directory all
+	// the same once it is appended to the extraction directory.
+	static bool is_entry_name_within_target(const std::wstring& strName)
 	{
-		std::replace(name.begin(), name.end(), L'\\', L'/');
-		if (name.empty() || name[0] == L'/' ||
-			(name.size() > 1 && name[1] == L':' && iswalpha(name[0])))
-			return -1;
-		int depth = 0;
-		bool unusual = name == L"." || name == L"./";
-		for (size_t at = 0; at <= name.size();)
+		if (strName.empty())
+			return false;
+
+		if (L'/' == strName[0] || L'\\' == strName[0])
+			return false;
+
+		// A "C:" prefix is refused as a whole, not only "C:\" or "C:/", because on
+		// Windows a drive-relative name resolves next to the current directory of
+		// that drive, which is outside the extraction directory. The cost is that
+		// a name like "x:y" is refused too; no archive in use carries such a name.
+		if (strName.length() >= 2 && L':' == strName[1])
 		{
-			size_t end = name.find(L'/', at);
-			if (end == std::wstring::npos) end = name.size();
-			const std::wstring part = name.substr(at, end - at);
-			if (part == L"..") { if (depth == 0) return -1; --depth; }
-			else if (!part.empty() && part != L".") ++depth;
-			for (wchar_t ch : part) if (ch < 32 || ch == 127) return -1;
-			if (part.find(L':') != std::wstring::npos) unusual = true;
-#if defined(_WIN32) || defined(_WIN64)
-			if (!NSPackagePath::WindowsComponent(part)) unusual = true;
-#endif
-			if (end == name.size()) break;
-			at = end + 1;
+			WCHAR cDrive = strName[0];
+			if ((cDrive >= L'A' && cDrive <= L'Z') || (cDrive >= L'a' && cDrive <= L'z'))
+				return false;
 		}
-		return unusual ? 1 : 0;
+
+		size_t nStart = 0;
+		while (nStart <= strName.length())
+		{
+			size_t nEnd = strName.find_first_of(L"/\\", nStart);
+			if (std::wstring::npos == nEnd)
+				nEnd = strName.length();
+
+			if (2 == nEnd - nStart && L'.' == strName[nStart] && L'.' == strName[nStart + 1])
+				return false;
+
+			nStart = nEnd + 1;
+		}
+
+		return true;
 	}
 
-	static int do_extract_currentfile( unzFile uf, const wchar_t* unzip_dir, const int* popt_extract_without_path, int* popt_overwrite, const char* password, bool is_replcace_slash )
+	// checks that a file name taken from the archive stays inside the output directory:
+	static bool is_path_inside_output_dir(const std::wstring& filename)
+	{
+		if (filename.empty())
+			return true;
+
+		// absolute path ("/etc/passwd") or UNC ("\\\\server\\share")
+		if (L'/' == filename[0] || L'\\' == filename[0])
+			return false;
+
+#if defined(_WIN32) || defined(_WIN32_WCE) || defined(_WIN64)
+		// a colon means either a drive ("C:\\evil", "C:evil" - both leave the directory)
+		// or an alternate data stream ("file.txt:evil")
+		if (std::wstring::npos != filename.find(L':'))
+			return false;
+#endif
+
+		int depth = 0;
+		std::wstring::size_type pos = 0;
+
+		while (pos <= filename.length())
+		{
+			std::wstring::size_type separator = filename.find_first_of(L"/\\", pos);
+			if (std::wstring::npos == separator)
+				separator = filename.length();
+
+			const std::wstring token = filename.substr(pos, separator - pos);
+
+			if (L".." == token)
+			{
+				// went above the output directory
+				if (--depth < 0)
+					return false;
+			}
+			else if (false == token.empty() && L"." != token)
+				++depth;
+
+			pos = separator + 1;
+		}
+
+		return true;
+	}
+
+	// A name that starts with a separator is read relative to the archive root,
+	// as unzip does: the separators are dropped before the name is checked, so
+	// "/word/document.xml" from a lenient producer still lands in the target,
+	// while "/../x" is left as "../x" and refused.
+	static std::wstring strip_leading_separators(const std::wstring& strName)
+	{
+		std::wstring::size_type nPos = strName.find_first_not_of(L"/\\");
+		return (std::wstring::npos == nPos) ? std::wstring() : strName.substr(nPos);
+	}
+
+	static int do_extract_currentfile( unzFile uf, const wchar_t* unzip_dir, const int* popt_extract_without_path, int* /*popt_overwrite*/, const char* password, bool is_replcace_slash, bool check_escape_path )
 	{
 		char filename_inzipA[4096];
 		int err = UNZ_OK;
 		unz_file_info file_info;
 
-		err = unzGetCurrentFileInfo(uf,&file_info,filename_inzipA,sizeof(filename_inzipA),NULL,0,NULL,0);
+		err = unzGetCurrentFileInfo(uf,&file_info,filename_inzipA,sizeof(filename_inzipA),nullptr,0,nullptr,0);
 		if (err!=UNZ_OK)
 			return err;
-		if (!unzip_dir || file_info.size_filename == 0 || file_info.size_filename >= sizeof(filename_inzipA))
-			return UNZ_BADZIPFILE;
-		filename_inzipA[file_info.size_filename] = 0;
-		if (memchr(filename_inzipA, 0, file_info.size_filename))
-			return UNZ_BADZIPFILE;
 
 		std::wstring filenameW;
 		if (file_info.flag & 2048 /*11 bit*/)
@@ -327,10 +384,17 @@ namespace ZLibZipUtils
 
 #endif
 
-		const int pathDecision = EntryPathDecision(filenameW);
-		if (pathDecision < 0) return UNZ_BADZIPFILE;
-		if (pathDecision > 0)
-			return get_file(uf, NULL, 0, password) ? UNZ_OK : UNZ_BADZIPFILE;
+		// The name is read from the archive, so it must not be able to move the
+		// destination outside of the extraction directory. This is tested before
+		// any path is built from it, which covers the directory branch below too.
+		if (unzip_dir)
+		{
+			filenameW = strip_leading_separators(filenameW);
+			if (!is_entry_name_within_target(filenameW))
+				return UNZ_INTERNALERROR;
+		}
+		if (check_escape_path && 0 == (*popt_extract_without_path) && false == is_path_inside_output_dir(filenameW))
+			return UNZ_ESCAPEPATHERROR;
 
 		std::wstring filenameW_withoutpath = L"";
 		std::wstring::size_type posSeparator = filenameW.find_last_of(FILE_SEPARATOR_STR);
@@ -339,21 +403,22 @@ namespace ZLibZipUtils
 		else if (posSeparator != (filenameW.length() - 1))
 			filenameW_withoutpath = filenameW.substr(posSeparator + 1);
 
-		std::wstring output;
-		if (!NSPackagePath::Resolve(unzip_dir, unzip_dir, filenameW, output))
-			return UNZ_BADZIPFILE;
-		std::wstring output_withoutpath;
-		if (!filenameW_withoutpath.empty() &&
-			!NSPackagePath::Resolve(unzip_dir, unzip_dir, filenameW_withoutpath, output_withoutpath))
-			return UNZ_BADZIPFILE;
+		std::wstring output             = std::wstring(unzip_dir) + FILE_SEPARATOR_STR + filenameW;
+		std::wstring output_withoutpath = std::wstring(unzip_dir) + FILE_SEPARATOR_STR + filenameW_withoutpath;
+
+		if (NULL != unzip_dir)
+		{
+			const std::wstring& wsWriteFilePath = (0 == (*popt_extract_without_path)) ? output : output_withoutpath;
+
+			if (!NSSystemPath::IsPathInDirectory(unzip_dir, wsWriteFilePath))
+				return UNZ_INTERNALERROR;
+		}
 
 		if (filenameW_withoutpath.empty())
 		{
-			if (!get_file(uf, NULL, 0, password)) return UNZ_BADZIPFILE;
 			if ((*popt_extract_without_path)==0)
 			{
-				if (!NSDirectory::Exists(output) && !NSDirectory::CreateDirectories(output))
-					return UNZ_ERRNO;
+				NSDirectory::CreateDirectory(output);
 			}
 		}
 		else
@@ -369,7 +434,7 @@ namespace ZLibZipUtils
 			err = unzOpenCurrentFilePassword(uf, password);
 
 			NSFile::CFileBinary oFile;
-			FILE *fout = NULL;
+			FILE *fout = nullptr;
 
 			if ((skip==0) && (err==UNZ_OK))
 			{
@@ -377,7 +442,7 @@ namespace ZLibZipUtils
 					fout = oFile.GetFileNative();
 
 				// some zipfile don't contain directory alone before file
-				if ((fout == NULL) && ((*popt_extract_without_path)==0) &&
+				if ((fout == nullptr) && ((*popt_extract_without_path)==0) &&
 						(filenameW_withoutpath!=filenameW))
 				{
 					std::wstring folder = NSDirectory::GetFolderPath(write_filename);
@@ -391,17 +456,14 @@ namespace ZLibZipUtils
 			}
 
 			uInt size_buf = WRITEBUFFERSIZE;
-			void* buf = (void*)malloc(size_buf);
+			void* buf = malloc(size_buf);
 
-			if (buf == NULL)
+			if (buf == nullptr)
 			{
-				unzCloseCurrentFile(uf);
-				if (fout != NULL) { oFile.CloseFile(); NSFile::CFileBinary::Remove(write_filename); }
 				return UNZ_INTERNALERROR;
 			}
-			if (fout == NULL && err == UNZ_OK) err = UNZ_ERRNO;
 
-			if (fout != NULL)
+			if (fout != nullptr)
 			{
 				do
 				{
@@ -444,11 +506,6 @@ namespace ZLibZipUtils
 				unzCloseCurrentFile(uf); // don't lose the error
 
 			free(buf);
-			if (err != UNZ_OK && fout != NULL)
-			{
-				oFile.CloseFile();
-				NSFile::CFileBinary::Remove(write_filename);
-			}
 		}
 
 		return err;
@@ -456,12 +513,12 @@ namespace ZLibZipUtils
 
 	/*========================================================================================================*/
 
-	static int do_extract( unzFile uf, const wchar_t* unzip_dir, int opt_extract_without_path, int opt_overwrite, const char* password, const OnProgressCallback* progress )
+	static int do_extract( unzFile uf, const wchar_t* unzip_dir, int opt_extract_without_path, int opt_overwrite, const char* password, const OnProgressCallback* progress, bool check_escape_path )
 	{
 		uLong i, number_extract = 0;
 		unz_global_info gi;
 		int err;
-		FILE* fout=NULL;
+		FILE* fout=nullptr;
 
 		// [Content-Types.xml] check
 		// if found - it is a office file, so we can replace '\' to '/' for non-windows
@@ -471,28 +528,28 @@ namespace ZLibZipUtils
 		unzGoToFirstFile(uf);
 
 		err = unzGetGlobalInfo (uf,&gi);
-		if (err != UNZ_OK) return err;
 
 		for (i = 0; i < gi.number_entry; i++)
 		{
-			int entryError = do_extract_currentfile(uf, unzip_dir, &opt_extract_without_path,
-									   &opt_overwrite, password, is_office);
-			if (entryError != UNZ_OK) return entryError;
-			if (entryError == UNZ_OK)
+			// an entry pointing outside of unzip_dir fails with UNZ_ESCAPEPATHERROR and is just
+			// skipped - the rest of the archive is extracted as usual
+			if (do_extract_currentfile(uf, unzip_dir, &opt_extract_without_path,
+									   &opt_overwrite,
+									   password, is_office, check_escape_path) == UNZ_OK)
 			{
 				number_extract++;
 			}
 
-			if ( progress != NULL )
+			if ( progress != nullptr )
 			{
 				short cancel = 0;
 				long progressValue = ( 1000000 / gi.number_entry * i );
-				if(NULL != progress)
+				if(nullptr != progress)
 					(*progress)( UTILS_ONPROGRESSEVENT_ID, progressValue, &cancel );
 
 				if ( cancel != 0 )
 				{
-					return UNZ_ERRNO;
+					return err;
 				}
 			}
 
@@ -511,11 +568,11 @@ namespace ZLibZipUtils
 			err = -1;
 		}
 
-		if ( progress != NULL )
+		if ( progress != nullptr )
 		{
 			short cancel = 0;
 			long progressValue = 1000000;
-			if(NULL != progress)
+			if(nullptr != progress)
 				(*progress)( UTILS_ONPROGRESSEVENT_ID, progressValue, &cancel );
 		}
 
@@ -530,11 +587,11 @@ namespace ZLibZipUtils
 		unz_global_info gi;
 		int err;
 
-		err = unzGetGlobalInfo (uf,&gi);
+		unzGetGlobalInfo (uf,&gi);
 
 		for (i = 0; i < gi.number_entry; i++)
 		{
-			if (current_file_is_find(uf, filename) == true)
+			if (current_file_is_find(uf, filename))
 				return true;
 
 			if ((i + 1) < gi.number_entry)
@@ -549,84 +606,76 @@ namespace ZLibZipUtils
 
 	/*========================================================================================================*/
 
-	static bool CurrentName(unzFile uf, std::wstring& name)
-	{
-		char bytes[4096];
-		unz_file_info info;
-		if (unzGetCurrentFileInfo(uf, &info, bytes, sizeof(bytes), NULL, 0, NULL, 0) != UNZ_OK ||
-			info.size_filename == 0 || info.size_filename >= sizeof(bytes) ||
-			memchr(bytes, 0, info.size_filename))
-			return false;
-		bytes[info.size_filename] = 0;
-		name = (info.flag & 2048) ?
-			NSFile::CUtf8Converter::GetUnicodeStringFromUTF8(reinterpret_cast<BYTE*>(bytes), info.size_filename) :
-			codepage_issue_fixFromOEM(bytes);
-		return !name.empty();
-	}
 	static bool current_file_is_find(unzFile uf, const wchar_t *filename)
 	{
-		std::wstring name;
-		return filename && CurrentName(uf, name) && name == filename;
+		char filename_inzip[256];
+
+		unz_file_info file_info;
+
+		unzGetCurrentFileInfo(uf, &file_info, filename_inzip, sizeof(filename_inzip), nullptr, 0, nullptr, 0);
+
+		std::wstring filenameW = codepage_issue_fixFromOEM(filename_inzip);
+
+		// TODO: on Windows, ZIP filenames are conventionally treated case-insensitively;
+		// consider using _wcsicmp under #ifdef _WIN32 if case-insensitive matching is needed.
+		return wcscmp(filename, filenameW.c_str()) == 0;
 	}
 
 	/*========================================================================================================*/
 
-	static const std::wstring get_filename_from_unzfile(unzFile uf)
+	static const std::wstring get_filename_from_unzfile(unzFile unzip_file_handle)
 	{
-		std::wstring name;
-		CurrentName(uf, name);
-		return name;
+		char filename_inzip[256];
+
+		if (UNZ_OK == unzGetCurrentFileInfo(unzip_file_handle, nullptr, filename_inzip, sizeof(filename_inzip), nullptr, 0, nullptr, 0))
+			return codepage_issue_fixFromOEM(filename_inzip);
+
+		return std::wstring(L"");
 	}
 
 	/*========================================================================================================*/
 
-	static bool get_file(unzFile uf, BYTE* arr, uInt array_size, const char* password = NULL)
+	static bool get_file(unzFile unzip_file_handle, BYTE* arr, uInt array_size)
 	{
-		unz_file_info info;
-		if (unzGetCurrentFileInfo(uf, &info, NULL, 0, NULL, 0, NULL, 0) != UNZ_OK ||
-			info.uncompressed_size > MaxEntryBytes ||
-			unzOpenCurrentFilePassword(uf, password) != UNZ_OK)
-			return false;
-		BYTE buffer[READBUFFERSIZE];
-		unsigned long long total = 0;
-		int count;
-		while ((count = unzReadCurrentFile(uf, buffer, sizeof(buffer))) > 0)
+		if(UNZ_OK == unzOpenCurrentFile(unzip_file_handle))
 		{
-			if (total + count > info.uncompressed_size)
-			{
-				unzCloseCurrentFile(uf);
-				return false;
-			}
-			if (arr && total < array_size)
-				memcpy(arr + static_cast<size_t>(total), buffer,
-					(std::min)(static_cast<unsigned long long>(count), array_size - total));
-			total += count;
-		}
-		const int closeResult = unzCloseCurrentFile(uf);
-		return count == 0 && total == info.uncompressed_size && closeResult == UNZ_OK;
-	}
+			int data_read_size = unzReadCurrentFile(unzip_file_handle, arr, array_size);
+            unzCloseCurrentFile(unzip_file_handle);
 
+            if(data_read_size < 0)
+            { return false; }
+
+			return static_cast<uInt>(data_read_size) == array_size;
+		}
+		return false;
+	}
 	/*========================================================================================================*/
 
-	static bool get_file_in_archive(unzFile uf, const wchar_t *filePathInZip, BYTE** fileInBytes, ULONG& nFileSize)
+	static bool get_file_in_archive(unzFile unzip_file_handle, const wchar_t *filePathInZip, BYTE** fileInBytes, ULONG& nFileSize)
 	{
-		if (!fileInBytes) return false;
-		*fileInBytes = NULL;
-		if (!ValidateArchive(uf)) { nFileSize = 0; return false; }
+		if(nullptr == fileInBytes)
+			return false;
+		(*fileInBytes) = nullptr;
+		if (!ValidateArchive(unzip_file_handle)) { nFileSize = 0; return false; }
 		do
 		{
-			if (!current_file_is_find(uf, filePathInZip)) continue;
-			unz_file_info info;
-			if (unzGetCurrentFileInfo(uf, &info, NULL, 0, NULL, 0, NULL, 0) != UNZ_OK)
-				break;
-			nFileSize = nFileSize ? (std::min)(nFileSize, info.uncompressed_size) : info.uncompressed_size;
-			BYTE* data = new(std::nothrow) BYTE[nFileSize ? nFileSize : 1];
-			if (!data) break;
-			if (!get_file(uf, data, nFileSize, NULL)) { delete[] data; break; }
-			*fileInBytes = data;
-			return true;
-		} while (unzGoToNextFile(uf) == UNZ_OK);
-		nFileSize = 0;
+			if (current_file_is_find(unzip_file_handle, filePathInZip))
+			{
+				unz_file_info file_info;
+				unzGetCurrentFileInfo(unzip_file_handle, &file_info, nullptr, 0, nullptr, 0, nullptr, 0);
+
+				if (nFileSize > 0)
+					nFileSize = (std::min)(nFileSize, static_cast<ULONG>(file_info.uncompressed_size));
+				else
+					nFileSize = static_cast<ULONG>(file_info.uncompressed_size);
+
+				(*fileInBytes) = new BYTE[nFileSize];
+				get_file(unzip_file_handle, (*fileInBytes), nFileSize);
+				return true;
+			}
+			// else just skip the erroneous file
+		} while (UNZ_OK == unzGoToNextFile(unzip_file_handle));
+
 		return false;
 	}
 
@@ -656,7 +705,7 @@ namespace ZLibZipUtils
 				zinfo.tmz_date.tm_year = edited.tm_year;
 			}
 		}
-		zip_fileinfo* zi_new = bDateTime ? &zinfo : NULL;
+		zip_fileinfo* zi_new = bDateTime ? &zinfo : nullptr;
 
 		if (oFile.OpenFile(file_name))
 		{
@@ -666,8 +715,8 @@ namespace ZLibZipUtils
 			{
 				std::string zipFileNameA = codepage_issue_fixToOEM(zip_file_name);
 
-				err = zipOpenNewFileInZip( zf, zipFileNameA.c_str(), zi_new, NULL, 0, NULL, 0, NULL, method, compressionLevel );
-				err = zipWriteInFileInZip( zf, pData, dwSizeRead );
+				(void)zipOpenNewFileInZip( zf, zipFileNameA.c_str(), zi_new, nullptr, 0, nullptr, 0, nullptr, method, compressionLevel );
+				(void)zipWriteInFileInZip( zf, pData, dwSizeRead );
 				err = zipCloseFileInZip( zf );
 			}
 			RELEASEARRAYOBJECTS(pData);
@@ -676,7 +725,7 @@ namespace ZLibZipUtils
 	}
 	int ZipDir( const WCHAR* dir, const WCHAR* outputFile, const OnProgressCallback* progress, bool sorted, int method, int compressionLevel, bool bDateTime )
 	{
-		if ( ( dir != NULL ) && ( outputFile != NULL ) )
+		if ( ( dir != nullptr ) && ( outputFile != nullptr ) )
 		{
 			deque<wstring> StringDeque;
 			deque<wstring> zipDeque;
@@ -712,30 +761,16 @@ namespace ZLibZipUtils
 
 					if (sorted)
 					{
-						if (sDirName == L"ppt")
-						{
-							StringDeque.push_front(aCurDirectories[i] );
-							zipDeque.push_front( zipDir + sDirName );
-						}
-						else if(sDirName == L"xl")
-						{
-							StringDeque.push_front( aCurDirectories[i] );
-							zipDeque.push_front( zipDir + sDirName );
-						}
-						else if (sDirName == L"word")
-						{
-							StringDeque.push_front( aCurDirectories[i] );
-							zipDeque.push_front( zipDir + sDirName );
-						}
-						else if (sDirName == L"_rels")
+						if (sDirName == L"ppt" || sDirName == L"xl" ||
+								sDirName == L"word" || sDirName == L"_rels")
 						{
 							StringDeque.push_front(aCurDirectories[i]);
 							zipDeque.push_front(zipDir + sDirName);
 						}
 						else
 						{
-							StringDeque.push_back( aCurDirectories[i] );
-							zipDeque.push_back( zipDir + sDirName );
+							StringDeque.push_back(aCurDirectories[i]);
+							zipDeque.push_back(zipDir + sDirName);
 						}
 					}
 					else
@@ -771,29 +806,34 @@ namespace ZLibZipUtils
 
 					oneZipFile(zf, file, zipFileName, method, compressionLevel, bDateTime);
 
-					if ( progress != NULL )
+					if ( progress != nullptr )
 					{
 						short cancel = 0;
-						long progressValue = ( 1000000 / filesCount * currentFileIndex );
+						unsigned long long progressValue64 = filesCount
+								? (static_cast<unsigned long long>(currentFileIndex) * 1000000ULL) / static_cast<unsigned long long>(filesCount)
+								: 0;
+						if (progressValue64 > 1000000ULL)
+							progressValue64 = 1000000ULL;
+						long progressValue = static_cast<long>(progressValue64);
 
-						if(NULL != progress)
+						if(nullptr != progress)
 							(*progress)( UTILS_ONPROGRESSEVENT_ID, progressValue, &cancel );
 
 						if ( cancel != 0 )
 						{
-							zipClose( zf, NULL );
+							zipClose( zf, nullptr );
 						}
 					}
 					currentFileIndex++;
 				}
 			}
-			zipClose( zf, NULL );
+			zipClose( zf, nullptr );
 
-			if ( progress != NULL )
+			if ( progress != nullptr )
 			{
 				short cancel = 0;
 				long progressValue = 1000000;
-				if(NULL != progress)
+				if(nullptr != progress)
 					(*progress)( UTILS_ONPROGRESSEVENT_ID, progressValue, &cancel );
 			}
 		}
@@ -806,7 +846,7 @@ namespace ZLibZipUtils
 	{
 		int err = -1;
 
-		if (( inputFile != NULL) && (outputFile != NULL))
+		if (( inputFile != nullptr) && (outputFile != nullptr))
 		{
 			NSFile::CFileBinary oFile;
 
@@ -829,7 +869,7 @@ namespace ZLibZipUtils
 					zinfo.tmz_date.tm_year = edited.tm_year;
 				}
 			}
-			zip_fileinfo* zi_new = bDateTime ? &zinfo : NULL;
+			zip_fileinfo* zi_new = bDateTime ? &zinfo : nullptr;
 
 			if (oFile.OpenFile(inputFile))
 			{
@@ -843,10 +883,10 @@ namespace ZLibZipUtils
 						wstring zipFileName = NSFile::GetFileName(inputFile);
 						std::string zipFileNameA = codepage_issue_fixToOEM(zipFileName);
 
-						err = zipOpenNewFileInZip( zf, zipFileNameA.c_str(), zi_new, NULL, 0, NULL, 0, NULL, method, compressionLevel );
-						err = zipWriteInFileInZip( zf, pData, dwSizeRead );
-						err = zipCloseFileInZip( zf );
-						err = zipClose( zf, NULL );
+						(void)zipOpenNewFileInZip( zf, zipFileNameA.c_str(), zi_new, nullptr, 0, nullptr, 0, nullptr, method, compressionLevel );
+						(void)zipWriteInFileInZip( zf, pData, dwSizeRead );
+						(void)zipCloseFileInZip( zf );
+						err = zipClose( zf, nullptr );
 					}
 				}
 				RELEASEARRAYOBJECTS(pData);
@@ -858,73 +898,11 @@ namespace ZLibZipUtils
 
 	/*========================================================================================================*/
 
-
-    // Validate existing descendants before the legacy recursive cleanup sees them.
-    // The extraction root remains private/stable; this does not address concurrent edits.
-    static bool ClearTreeHasNoLinks(const std::wstring& root)
-    {
-#if defined(_WIN32) || defined(_WIN64)
-        std::vector<std::wstring> directories(1, root);
-        while (!directories.empty())
-        {
-            std::wstring directory = directories.back();
-            directories.pop_back();
-            WIN32_FIND_DATAW item;
-            HANDLE search = FindFirstFileW((directory + L"/*").c_str(), &item);
-            if (search == INVALID_HANDLE_VALUE)
-            {
-                if (GetLastError() == ERROR_FILE_NOT_FOUND) continue;
-                return false;
-            }
-            bool valid = true;
-            do
-            {
-                std::wstring name(item.cFileName);
-                if (name == L"." || name == L"..") continue;
-                std::wstring path = directory + L"/" + name;
-                if (!NSPackagePath::NoLinks(root, path)) { valid = false; break; }
-                if (item.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-                    directories.push_back(path);
-            } while (FindNextFileW(search, &item));
-            if (valid && GetLastError() != ERROR_NO_MORE_FILES) valid = false;
-            FindClose(search);
-            if (!valid) return false;
-        }
-#else
-        std::vector<std::string> directories(1, NSFile::CUtf8Converter::GetUtf8StringFromUnicode(root));
-        while (!directories.empty())
-        {
-            std::string directory = directories.back();
-            directories.pop_back();
-            DIR* stream = opendir(directory.c_str());
-            if (!stream) return false;
-            bool valid = true;
-            for (;;)
-            {
-                errno = 0;
-                struct dirent* item = readdir(stream);
-                if (!item) { if (errno) valid = false; break; }
-                std::string name(item->d_name);
-                if (name == "." || name == "..") continue;
-                std::string path = directory + "/" + name;
-                struct stat info;
-                if (lstat(path.c_str(), &info) != 0 || S_ISLNK(info.st_mode) ||
-                    (!S_ISDIR(info.st_mode) && (!S_ISREG(info.st_mode) || info.st_nlink > 1)))
-                { valid = false; break; }
-                if (S_ISDIR(info.st_mode)) directories.push_back(path);
-            }
-            if (closedir(stream) != 0) valid = false;
-            if (!valid) return false;
-        }
-#endif
-        return true;
-    }
-
 	bool ClearDirectory( const WCHAR* dir, bool delDir )
 	{
 		bool result = false;
 
-		if ( dir != NULL )
+		if ( dir != nullptr )
 		{
 			unsigned int size = (unsigned int)wcslen( dir );
 			WCHAR* _dir = new WCHAR[size + 2];
@@ -939,10 +917,10 @@ namespace ZLibZipUtils
 				NSDirectory::GetDirectories(dir);
 			}
 
-			if ( _dir != NULL )
+			if ( _dir != nullptr )
 			{
 				delete []_dir;
-				_dir = NULL;
+				_dir = nullptr;
 			}
 
 			result = true;
@@ -957,11 +935,11 @@ namespace ZLibZipUtils
 
 	/*========================================================================================================*/
 
-	int UnzipToDir( const WCHAR* zipFile, const WCHAR* unzipDir, const OnProgressCallback* progress, const WCHAR* password, bool opt_extract_without_path, bool clearOutputDirectory )
+	int UnzipToDir( const WCHAR* zipFile, const WCHAR* unzipDir, const OnProgressCallback* progress, const WCHAR* password, bool opt_extract_without_path, bool clearOutputDirectory, bool checkEscapePath )
 	{
 		CunzFileWrapped ufw;
 		ufw.Open(zipFile);
-		int err = UnzipToDir(ufw.Get(), unzipDir, progress, password, opt_extract_without_path, clearOutputDirectory);
+		int err = UnzipToDir(ufw.Get(), unzipDir, progress, password, opt_extract_without_path, clearOutputDirectory, checkEscapePath);
 
 		// call Close() instead ~...() because of error code
 		if(err == UNZ_OK)
@@ -971,11 +949,11 @@ namespace ZLibZipUtils
 
 	/*========================================================================================================*/
 
-	int UnzipToDir(BYTE* data, size_t len, const WCHAR* unzipDir, const OnProgressCallback* progress, const WCHAR* password, bool opt_extract_without_path, bool clearOutputDirectory )
+	int UnzipToDir(BYTE* data, size_t len, const WCHAR* unzipDir, const OnProgressCallback* progress, const WCHAR* password, bool opt_extract_without_path, bool clearOutputDirectory, bool checkEscapePath )
 	{
 		CunzFileWrapped ufw;
 		ufw.Open(data, len);
-		int err = UnzipToDir(ufw.Get(), unzipDir, progress, password, opt_extract_without_path, clearOutputDirectory);
+		int err = UnzipToDir(ufw.Get(), unzipDir, progress, password, opt_extract_without_path, clearOutputDirectory, checkEscapePath);
 
 		// call Close() instead ~...() because of error code
 		if(err == UNZ_OK)
@@ -985,37 +963,31 @@ namespace ZLibZipUtils
 
 	/*========================================================================================================*/
 
-	int UnzipToDir(unzFile uf, const WCHAR* unzipDir, const OnProgressCallback* progress, const WCHAR* password, bool opt_extract_without_path, bool clearOutputDirectory )
+	int UnzipToDir(unzFile uf, const WCHAR* unzipDir, const OnProgressCallback* progress, const WCHAR* password, bool opt_extract_without_path, bool clearOutputDirectory, bool checkEscapePath )
 	{
 		int err = -1;
 
-		if ( uf != NULL && unzipDir != NULL )
+		if ( uf != nullptr && !ValidateArchive(uf) )
+			return UNZ_BADZIPFILE;
+		if ( uf != nullptr && unzipDir != nullptr )
 		{
-			if (!ValidateArchive(uf)) return UNZ_BADZIPFILE;
-			std::wstring root;
-			if (!NSPackagePath::Absolute(unzipDir, root) || !NSPackagePath::NoLinks(root, root))
-				return UNZ_BADZIPFILE;
 			if (NSDirectory::Exists(unzipDir))
 				err = 0;
 
 			if ( clearOutputDirectory )
 			{
-				if (!ClearTreeHasNoLinks(root)) return UNZ_BADZIPFILE;
 				ClearDirectory( unzipDir );
-				// ClearDirectory removes the root too; recreate it before validating entries.
-				if (!NSDirectory::CreateDirectory(root) || !NSPackagePath::NoLinks(root, root))
-					return UNZ_ERRNO;
 			}
 
 			if ( err == 0 )
 			{
-				if(NULL != password)
+				if(nullptr != password)
 				{
 					std::string passwordA = codepage_issue_fixToOEM(password);
-					err = do_extract( uf, unzipDir, opt_extract_without_path, 1, passwordA.c_str(), progress );
+					err = do_extract( uf, unzipDir, opt_extract_without_path, 1, passwordA.c_str(), progress, checkEscapePath );
 				}
 				else
-					err = do_extract( uf, unzipDir, opt_extract_without_path, 1, NULL, progress );
+					err = do_extract( uf, unzipDir, opt_extract_without_path, 1, nullptr, progress, checkEscapePath );
 			}
 		}
 		return err;
@@ -1049,7 +1021,7 @@ namespace ZLibZipUtils
 	{
 		CunzFileWrapped ufw;
 		ufw.Open(filename);
-		return ufw.Get() != NULL;
+		return ufw.Get() != nullptr;
 	}
 
 	/*========================================================================================================*/
@@ -1058,7 +1030,7 @@ namespace ZLibZipUtils
 	{
 		CunzFileWrapped ufw;
 		ufw.Open(data, len);
-		return ufw.Get() != NULL;
+		return ufw.Get() != nullptr;
 	}
 
 	/*========================================================================================================*/
@@ -1069,7 +1041,7 @@ namespace ZLibZipUtils
 		ufw.Open(zipFile);
 		unzFile uf = ufw.Get();
 
-		return filePathInZip != NULL && uf != NULL && is_file_in_archive(uf, filePathInZip);
+		return filePathInZip != nullptr && uf != nullptr && is_file_in_archive(uf, filePathInZip);
 	}
 
 	/*========================================================================================================*/
@@ -1080,7 +1052,7 @@ namespace ZLibZipUtils
 		ufw.Open(data, len);
 		unzFile uf = ufw.Get();
 
-		return filePathInZip != NULL && uf != NULL && is_file_in_archive(uf, filePathInZip);
+		return filePathInZip != nullptr && uf != nullptr && is_file_in_archive(uf, filePathInZip);
 	}
 
 	/*========================================================================================================*/
@@ -1091,7 +1063,7 @@ namespace ZLibZipUtils
 		ufw.Open(zipFile);
 		unzFile uf = ufw.Get();
 
-		return filePathInZip != NULL && uf != NULL && get_file_in_archive( uf, filePathInZip, fileInBytes, nFileSize);
+		return filePathInZip != nullptr && uf != nullptr && get_file_in_archive( uf, filePathInZip, fileInBytes, nFileSize);
 	}
 
 	/*========================================================================================================*/
@@ -1102,43 +1074,40 @@ namespace ZLibZipUtils
 		ufw.Open(data, len);
 		unzFile uf = ufw.Get();
 
-		return filePathInZip != NULL && uf != NULL && get_file_in_archive( uf, filePathInZip, fileInBytes, nFileSize);
+		return filePathInZip != nullptr && uf != nullptr && get_file_in_archive( uf, filePathInZip, fileInBytes, nFileSize);
 	}
 
 	/*========================================================================================================*/
 
 	bool ExtractFiles(const wchar_t* zip_file_path, const ExtractedFileCallback& callback, void* pParam)
 	{
-		CunzFileWrapped wrapped;
-		wrapped.Open(zip_file_path);
-		unzFile uf = wrapped.Get();
-		if (!callback || !ValidateArchive(uf)) return false;
-		do
+		unzFile unzip_file_handle = unzOpenHelp(zip_file_path);
+		if ( unzip_file_handle != nullptr && !ValidateArchive(unzip_file_handle) ) { unzClose(unzip_file_handle); return false; }
+		if ( unzip_file_handle != nullptr )
 		{
-			unz_file_info info;
-			if (unzGetCurrentFileInfo(uf, &info, NULL, 0, NULL, 0, NULL, 0) != UNZ_OK)
-				return false;
-			std::wstring name;
-			if (!CurrentName(uf, name)) return false;
-			const int decision = EntryPathDecision(name);
-			if (decision < 0) return false;
-			if (decision > 0)
+			do
 			{
-				if (!get_file(uf, NULL, 0, NULL)) return false;
-				const int next = unzGoToNextFile(uf);
-				if (next == UNZ_END_OF_LIST_OF_FILE) return true;
-				if (next != UNZ_OK) return false;
-				continue;
-			}
-			BYTE* data = new(std::nothrow) BYTE[info.uncompressed_size ? info.uncompressed_size : 1];
-			if (!data) return false;
-			if (!get_file(uf, data, info.uncompressed_size, NULL)) { delete[] data; return false; }
-			callback(name, data, info.uncompressed_size, pParam);
-			delete[] data;
-			const int next = unzGoToNextFile(uf);
-			if (next == UNZ_END_OF_LIST_OF_FILE) return true;
-			if (next != UNZ_OK) return false;
-		} while (true);
+				unz_file_info file_info;
+				unzGetCurrentFileInfo(unzip_file_handle, &file_info, nullptr, 0, nullptr, 0, nullptr, 0);
+
+				BYTE* pData = new BYTE[file_info.uncompressed_size];
+				const std::wstring strEntryName = strip_leading_separators(get_filename_from_unzfile(unzip_file_handle));
+				// Names that would leave the archive root are not offered to the
+				// caller either, for the same reason do_extract_currentfile refuses
+				// them.
+				if ((file_info.uncompressed_size == 0 || get_file(unzip_file_handle, pData, file_info.uncompressed_size)) &&
+					is_entry_name_within_target(strEntryName))
+				{
+					callback(strEntryName, pData, file_info.uncompressed_size, pParam);
+				}
+				RELEASEARRAYOBJECTS(pData);
+				// else just skip the erroneous file
+			} while (UNZ_OK == unzGoToNextFile(unzip_file_handle));
+
+			unzClose( unzip_file_handle );
+			return true;
+		}
+		return false;
 	}
 
 	/*========================================================================================================*/
@@ -1147,23 +1116,23 @@ namespace ZLibZipUtils
 	{
 		zipFile zip_file_handle = zipOpenHelp(zip_file_path);
 
-		if(NULL != zip_file_handle)
+		if(nullptr != zip_file_handle)
 		{
-			BYTE* pData = NULL;
+			BYTE* pData = nullptr;
 			long nSize;
 			std::wstring in_zip_filename;
 			while(callback(in_zip_filename, pData, nSize, pParam))
 			{
 				std::string in_zip_filenameA = codepage_issue_fixToOEM(in_zip_filename);
-				if (ZIP_OK != zipOpenNewFileInZip( zip_file_handle, in_zip_filenameA.c_str(), NULL, NULL, 0, NULL, 0, NULL, Z_DEFLATED, compression_level ) ||
+				if (ZIP_OK != zipOpenNewFileInZip( zip_file_handle, in_zip_filenameA.c_str(), nullptr, nullptr, 0, nullptr, 0, nullptr, Z_DEFLATED, compression_level ) ||
 						ZIP_OK != zipWriteInFileInZip(zip_file_handle, pData, nSize) ||
 						ZIP_OK != zipCloseFileInZip(zip_file_handle))
 				{
-					zipClose(zip_file_handle, NULL);
+					zipClose(zip_file_handle, nullptr);
 					return false;
 				}
 			}
-			zipClose(zip_file_handle, NULL);
+			zipClose(zip_file_handle, nullptr);
 
 			return true;
 		}
@@ -1175,7 +1144,7 @@ namespace ZLibZipUtils
 		nCommpressed = 0;
 		nUncommpressed = 0;
 		unzFile unzip_file_handle = unzOpenHelp(zip_file_path);
-		if (unzip_file_handle != NULL)
+		if (unzip_file_handle != nullptr)
 		{
 			//todo implement true pattern
 			bool isAny = false;
@@ -1192,7 +1161,7 @@ namespace ZLibZipUtils
 			{
 				char filename_inzip[256];
 				unz_file_info file_info;
-				unzGetCurrentFileInfo(unzip_file_handle, &file_info, filename_inzip, sizeof(filename_inzip), NULL, 0, NULL, 0);
+				unzGetCurrentFileInfo(unzip_file_handle, &file_info, filename_inzip, sizeof(filename_inzip), nullptr, 0, nullptr, 0);
 				std::wstring filenameW = codepage_issue_fixFromOEM(filename_inzip);
 				std::transform(filenameW.begin(), filenameW.end(), filenameW.begin(), ::tolower);
 				if (isAny || NSFile::GetFileExtention(filenameW) == searchExt)
@@ -1215,12 +1184,11 @@ namespace ZLibZipUtils
 	{
 		unsigned int filescount = 0;
 
-		if ( dirname != NULL )
+		if ( dirname != nullptr )
 		{
 			deque<wstring> StringDeque;
 			StringDeque.push_back( dirname );
 
-			wstring file;
 			wstring szText;
 
 			while ( !StringDeque.empty() )

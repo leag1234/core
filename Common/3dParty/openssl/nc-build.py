@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 
 import sys
 import shutil
@@ -18,7 +21,7 @@ nc.init_for_dep(
     workdir = Path( sys.argv[1] ).resolve(),
     installdir = Path( sys.argv[2] ).resolve(),
     forceredo = len(sys.argv) > 3 and sys.argv[3] == "force-redo",
-    version = "1"
+    version = "2"
 )
 
 def fetch_and_patch():
@@ -51,9 +54,18 @@ def openssl_windows_target() -> str:
 def build_and_install():
     nc.create_install_dir()
     
-    if nc.is_linux():
+    if nc.is_android():
+        # OpenSSL's android-* targets find clang through ANDROID_NDK_ROOT and PATH
+        env = {
+            "ANDROID_NDK_ROOT": str( nc.android_ndk_root() ),
+            "PATH": f"{ nc.android_toolchain_bin() }{ os.pathsep }{ os.environ[ 'PATH' ] }",
+        }
+        ossl_target = { "arm64": "android-arm64", "x64": "android-x86_64" }[ nc.target_arch() ]
+
         nc.run_command(
-            [   "./config",
+            [   "./Configure",
+                ossl_target,
+                f"-D__ANDROID_API__={ nc.ANDROID_API_LEVEL }",
                 f"--prefix={nc.install_dir}",
                 f"--openssldir={nc.install_dir}",
                 "--libdir=lib64",
@@ -62,7 +74,43 @@ def build_and_install():
                 "no-asm",
             ],
             "Configure",
-            nc.work_dir
+            nc.work_dir,
+            env = env
+        )
+
+        nc.run_command(
+            [ "make", f"-j{os.cpu_count()}" ],
+            "Build",
+            nc.work_dir,
+            env = env
+        )
+
+        # install_sw skips the man pages
+        nc.run_command(
+            [ "make", "install_sw" ],
+            "Install",
+            nc.work_dir,
+            env = env
+        )
+
+    elif nc.is_linux():
+        nc.run_command(
+            [   "./config",
+                f"--prefix={nc.install_dir}",
+                f"--openssldir={nc.install_dir}",
+                "--libdir=lib64",
+                "enable-md2",
+                "no-shared",
+                "no-asm",
+                # On the command line, so it adds to Configure's default
+                # CFLAGS (-Wall -O3)
+                *nc.baseline_arch_flags(),
+            ],
+            "Configure",
+            nc.work_dir,
+            # Configure replaces its default CFLAGS with these from the
+            # environment (common.cmake sets them), which drops -O3
+            env = { "CFLAGS": "", "CXXFLAGS": "" }
         )
 
         nc.run_command(
@@ -141,11 +189,6 @@ def build_all():
         fetch_and_patch()
 
     if not nc.install_dir_looks_ok():
-        if nc.is_windows() and shutil.which("nmake") is None:
-            raise RuntimeError(
-                "MSVC environment is not set up: 'nmake' not found in PATH.\n"
-                "Run 'vcvarsx86_amd64.bat' or use 'x64 Native Tools Command Prompt'."
-            )
         build_and_install()
     
 nc.ensure_dep( build_all )

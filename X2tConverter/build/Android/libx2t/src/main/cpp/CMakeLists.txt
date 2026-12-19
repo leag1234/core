@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Euro-Office contributors
+# Modified by Euro-Office contributors, see MODIFICATIONS.txt
+
 cmake_minimum_required(VERSION 3.4.1)
 
 ##### Information #####
@@ -70,7 +73,7 @@ set(CORE_DIR ${ARG_PATH_SRC_CORE})
 set(X2T_CONVERTER_LIBS ${ARG_PATH_LIB_BUILD_TOOLS}/${ANDROID_ABI})
 message(STATUS "Prebuild libraries path: ${X2T_CONVERTER_LIBS}")
 
-SET(new_list libUnicodeConverter.so libkernel.so libkernel_network.so libgraphics.so libPdfFile.so libDjVuFile.so libXpsFile.so libHtmlFile2.so libFb2File.so libEpubFile.so libIWorkFile.so libDocxRenderer.so libdoctrenderer.so libx2t.so libHWPFile.so libOFDFile.so libStarMathConverter.so libooxmlsignature.so)
+SET(new_list libUnicodeConverter.so libkernel.so libkernel_network.so libgraphics.so libPdfFile.so libDjVuFile.so libXpsFile.so libHtmlFile2.so libFb2File.so libEpubFile.so libIWorkFile.so libDocxRenderer.so libdoctrenderer.so libx2t.so libHWPFile.so libOFDFile.so libStarMathConverter.so libooxmlsignature.so libicuuc74.so libicui18n74.so libicudata74.so)
 
 SET(libs_list "")
 FOREACH(file_path ${new_list})

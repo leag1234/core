@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 cmake_minimum_required(VERSION 3.10)
 
 project(kernel)
@@ -81,9 +84,6 @@ add_libxml( kernel ${CORE_ROOT_DIR}/DesktopEditor/xml FALSE )
 
 target_compile_definitions(kernel PRIVATE
     KERNEL_USE_DYNAMIC_LIBRARY_BUILDING
-    BUILD_ZLIB_AS_SOURCES
-    ZLIB_DLL
-    ZLIB_INTERNAL
 )
 
 if(APPLE)

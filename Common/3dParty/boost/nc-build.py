@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 
 import sys
-import shutil
 import os
 from pathlib import Path
 
@@ -18,7 +20,7 @@ nc.init_for_dep(
     workdir = Path( sys.argv[1] ).resolve(),
     installdir = Path( sys.argv[2] ).resolve(),
     forceredo = len(sys.argv) > 3 and sys.argv[3] == "force-redo",
-    version = "1"
+    version = "3"
 )
 
 modules_needed = [ "headers", "system", "filesystem", "regex", "date_time" ]
@@ -72,6 +74,19 @@ def boost_msvc_arch() -> tuple[ str, str ]:
     nc.abort_op( f"Unsupported target arch for boost: {a!r}" )
 
 
+def write_android_user_config() -> Path:
+    """b2 toolset definition for the NDK clang of the target arch."""
+    tc = nc.android_toolchain_env()
+    config_path = nc.work_dir / "user-config-android.jam"
+    config_path.write_text(
+        f"using clang : android : { tc[ 'CXX' ] } :\n"
+        f"    <archiver>{ tc[ 'AR' ] }\n"
+        f"    <ranlib>{ tc[ 'RANLIB' ] }\n"
+        f"    ;\n"
+    )
+    return config_path
+
+
 def build_and_install():
     nc.create_install_dir()
     
@@ -85,8 +100,12 @@ def build_and_install():
     elif nc.is_windows():
         boost_arch, host_subdir = boost_msvc_arch()
 
+        # Boost 1.83 can't guess the toolset for Visual Studio 2026 (18.x)
+        # and fails with "Unknown toolset: vcunk". Name it explicitly; the
+        # MSVC environment is already set up, so b2's engine is built with
+        # the cl.exe from PATH. project-config.jam is rewritten below anyway.
         nc.run_command(
-            [ "cmd.exe", "/c", "bootstrap.bat", f"--prefix={ nc.install_dir }" ],
+            [ "cmd.exe", "/c", "bootstrap.bat", "vc143", f"--prefix={ nc.install_dir }" ],
             "Running bootstrap",
             nc.work_dir
         )
@@ -112,15 +131,33 @@ option.set keep-going : false ;
     for module in modules_needed:
         build_cmd.append( f"--with-{ module }" )
     build_cmd.append( "variant=release" )
+    # Nothing uses Boost.Regex's ICU support (u32regex). Without this, b2
+    # auto-detects whatever system ICU the build machine has (e.g. libicu-devel
+    # 67 pulled in by GTK on Rocky 9) and the CMake config makes everything
+    # linking Boost::regex depend on that unshipped ICU.
+    build_cmd.append( "--disable-icu" )
     build_cmd.append( "link=static" )
     if not nc.is_windows():
-        build_cmd.append( "cflags=-fPIC" )
-        build_cmd.append( "cxxflags=-fPIC" )
+        flags = " ".join( [ "-fPIC" ] + nc.baseline_arch_flags() )
+        build_cmd.append( f"cflags={ flags }" )
+        build_cmd.append( f"cxxflags={ flags }" )
     build_cmd.append( f"--prefix={ nc.install_dir }" )
     if nc.is_windows():
         build_cmd.append( "address-model=64" )
         build_cmd.append( f"architecture={ boost_arch }" )
-    if nc.is_apple_silicon():
+    if nc.is_android():
+        build_cmd.append( f"--user-config={ write_android_user_config() }" )
+        build_cmd.append( "toolset=clang-android" )
+        build_cmd.append( "target-os=android" )
+        build_cmd.append( "binary-format=elf" )
+        build_cmd.append( "address-model=64" )
+        if nc.target_arch() == "arm64":
+            build_cmd.append( "architecture=arm" )
+            build_cmd.append( "abi=aapcs" )
+        else:
+            build_cmd.append( "architecture=x86" )
+            build_cmd.append( "abi=sysv" )
+    elif nc.is_apple_silicon():
         build_cmd.append( "toolset=clang" )
         build_cmd.append( "architecture=arm" )
         build_cmd.append( "address-model=64" )
@@ -142,11 +179,6 @@ def build_all():
         fetch_and_patch()
 
     if not nc.install_dir_looks_ok():
-        if nc.is_windows() and shutil.which("nmake") is None:
-            raise RuntimeError(
-                "MSVC environment is not set up: 'nmake' not found in PATH.\n"
-                "Run 'vcvarsx86_amd64.bat' or use 'x64 Native Tools Command Prompt'."
-            )
         build_and_install()
 
 nc.ensure_dep( build_all )

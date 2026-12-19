@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "ZipBuffer.h"
 #include "ZipUtilsCP.h"
@@ -31,13 +46,13 @@ unzFile unzOpenHelp(BUFFER_IO* buffer)
 {
 	zlib_filefunc_def ffunc;
 	fill_buffer_filefunc(&ffunc, buffer);
-	return unzOpen2(NULL, &ffunc);
+	return unzOpen2(nullptr, &ffunc);
 }
 zipFile zipOpenHelp(BUFFER_IO* buffer)
 {
 	zlib_filefunc_def ffunc;
 	fill_buffer_filefunc(&ffunc, buffer);
-	return zipOpen2(NULL, APPEND_STATUS_CREATE, NULL, &ffunc);
+	return zipOpen2(nullptr, APPEND_STATUS_CREATE, nullptr, &ffunc);
 }
 
 // begin from (ZipUtilsCP.cpp)
@@ -48,7 +63,7 @@ bool current_file_is_find(unzFile uf, const char* filename)
 
 	unz_file_info file_info;
 
-	err = unzGetCurrentFileInfo(uf, &file_info, filename_inzip, sizeof(filename_inzip), NULL, 0, NULL, 0);
+	err = unzGetCurrentFileInfo(uf, &file_info, filename_inzip, sizeof(filename_inzip), nullptr, 0, nullptr, 0);
 	if (err != UNZ_OK)
 		return false;
 
@@ -61,9 +76,12 @@ bool get_file(unzFile unzip_file_handle, BYTE* arr, uInt array_size)
 	if (UNZ_OK == unzOpenCurrentFile(unzip_file_handle))
 	{
 		int data_read_size = unzReadCurrentFile(unzip_file_handle, arr, array_size);
+        unzCloseCurrentFile(unzip_file_handle);
 
-		unzCloseCurrentFile(unzip_file_handle);
-		return data_read_size == array_size;
+        if( data_read_size < 0 )
+        { return false; }
+		
+		return static_cast<uInt>(data_read_size) == array_size;
 	}
 	return false;
 }
@@ -71,27 +89,27 @@ static const std::string get_filename_from_unzfile(unzFile unzip_file_handle)
 {
 	char filename_inzip[256];
 
-	if (UNZ_OK == unzGetCurrentFileInfo(unzip_file_handle, NULL, filename_inzip, sizeof(filename_inzip), NULL, 0, NULL, 0))
+	if (UNZ_OK == unzGetCurrentFileInfo(unzip_file_handle, nullptr, filename_inzip, sizeof(filename_inzip), nullptr, 0, nullptr, 0))
 		return std::string(filename_inzip);
 
 	return "";
 }
 bool get_file_in_archive(unzFile unzip_file_handle, const char* filePathInZip, BYTE** fileInBytes, ULONG& nFileSize)
 {
-	if (NULL == fileInBytes)
+	if (nullptr == fileInBytes)
 		return false;
-	(*fileInBytes) = NULL;
+	(*fileInBytes) = nullptr;
 	do
 	{
-		if (current_file_is_find(unzip_file_handle, filePathInZip) == true)
+		if (current_file_is_find(unzip_file_handle, filePathInZip))
 		{
 			unz_file_info file_info;
-			unzGetCurrentFileInfo(unzip_file_handle, &file_info, NULL, 0, NULL, 0, NULL, 0);
+			unzGetCurrentFileInfo(unzip_file_handle, &file_info, nullptr, 0, nullptr, 0, nullptr, 0);
 
 			if (nFileSize > 0)
-				nFileSize = (std::min)(nFileSize, file_info.uncompressed_size);
+				nFileSize = (std::min)(nFileSize, static_cast<ULONG>(file_info.uncompressed_size));
 			else
-				nFileSize = file_info.uncompressed_size;
+				nFileSize = static_cast<ULONG>(file_info.uncompressed_size);
 
 			(*fileInBytes) = new BYTE[nFileSize];
 			get_file(unzip_file_handle, (*fileInBytes), nFileSize);
@@ -107,7 +125,7 @@ bool get_file_in_archive(unzFile unzip_file_handle, const char* filePathInZip, B
 // Creates an archive in memory
 void CZipBuffer::create()
 {
-	m_zipFile = NULL;
+	m_zipFile = nullptr;
 	m_sizeZip = 0;
 }
 // Opens an archive in memory, the transferred data must be freed
@@ -133,7 +151,7 @@ void CZipBuffer::open(BYTE* buffer, DWORD size)
 		// '\\') are excluded on purpose - they aren't files.
 		const std::string sName = get_filename_from_unzfile(uf);
 		if (!sName.empty() && sName.back() != '/' && sName.back() != '\\')
-			m_arrFiles.push_back(CFile(sName, NULL, 0));
+			m_arrFiles.push_back(CFile(sName, nullptr, 0));
 	} while (UNZ_OK == unzGoToNextFile(uf));
 	unzClose(uf);
 	RELEASEOBJECT(buf);
@@ -175,17 +193,17 @@ void CZipBuffer::save(BYTE*& data, DWORD& length)
 
 	for (CFile& oFile : m_arrFiles)
 	{
-		if (ZIP_OK != zipOpenNewFileInZip( zip_file_handle, oFile.m_sPath.c_str(), NULL, NULL, 0, NULL, 0, NULL, Z_DEFLATED, -1 ) ||
+		if (ZIP_OK != zipOpenNewFileInZip( zip_file_handle, oFile.m_sPath.c_str(), nullptr, nullptr, 0, nullptr, 0, nullptr, Z_DEFLATED, -1 ) ||
 				ZIP_OK != zipWriteInFileInZip(zip_file_handle, oFile.m_pData, oFile.m_nLength) ||
 				ZIP_OK != zipCloseFileInZip(zip_file_handle))
 		{
-			zipClose(zip_file_handle, NULL);
-			data   = NULL;
+			zipClose(zip_file_handle, nullptr);
+			data   = nullptr;
 			length = 0;
 			return;
 		}
 	}
-	zipClose(zip_file_handle, NULL);
+	zipClose(zip_file_handle, nullptr);
 
 	data   = m_zipFile = buf->buffer;
 	length = m_sizeZip = buf->nCurrentPos;
@@ -198,7 +216,7 @@ void CZipBuffer::getFile(const std::string& sPath, BYTE*& data, DWORD& length)
 			std::find_if(m_arrFiles.begin(), m_arrFiles.end(), [&sPath] (const CFile& oFile) { return oFile.m_sPath == sPath; });
 	if (it == m_arrFiles.end())
 	{
-		data   = NULL;
+		data   = nullptr;
 		length = 0;
 		return;
 	}
@@ -214,7 +232,7 @@ void CZipBuffer::getFile(const std::string& sPath, BYTE*& data, DWORD& length)
 	buf->nSize  = m_sizeZip;
 	unzFile uf  = unzOpenHelp(buf);
 
-	data   = NULL;
+	data   = nullptr;
 	length = 0;
 	get_file_in_archive(uf, sPath.c_str(), &data, length);
 	unzClose(uf);

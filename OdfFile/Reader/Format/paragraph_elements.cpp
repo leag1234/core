@@ -1,30 +1,46 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "paragraph_elements.h"
 
+#include <algorithm>
 #include <ostream>
 #include <string>
 
@@ -39,6 +55,8 @@
 #include "styles.h"
 #include "note.h"
 #include "ruby.h"
+#include "text_elements.h"
+#include "documentcontext.h"
 #include "office_elements_create.h"
 
 #include "serialize_elements.h"
@@ -55,6 +73,26 @@ namespace cpdoccore {
 namespace odf_reader {
 
 namespace text {
+
+namespace {
+
+// In an XLSX header or footer '&' starts a code (&P, &D, &"font", ...), so a '&' of the text itself
+// is written as "&&". The text here is already XML-encoded, where '&' is "&amp;".
+std::wstring xlsx_header_footer_text(const std::wstring & xml_text)
+{
+	return boost::algorithm::replace_all_copy(xml_text, L"&amp;", L"&amp;&amp;");
+}
+
+}
+
+void xlsx_serialize_header_footer_text(std::wostream & _Wostream, const office_element_ptr & Elm)
+{
+	if (!Elm)
+		return;
+	std::wstringstream val;
+	Elm->text_to_stream(val, true);
+	_Wostream << xlsx_header_footer_text(val.str());
+}
 
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * paragraph_content_element::ns = L"";
@@ -160,7 +198,7 @@ void paragraph_content_element::xlsx_serialize(std::wostream& _Wostream, oox::xl
 	std::wstring val_text = val.str();
 	if (val_text != L"???")
 	{
-		_Wostream << val_text;
+		_Wostream << xlsx_header_footer_text(val_text);
 	}
 }
 //------------------------------------------------------------------------------------------------------------
@@ -252,6 +290,106 @@ void text::pptx_convert(oox::pptx_conversion_context & Context)
 office_element_ptr text::create(const std::wstring & Text)
 {
     return boost::make_shared<text>(Text);
+}
+office_element_ptr text::create_in_paragraph(const std::wstring & Text)
+{
+    boost::shared_ptr<text> elm = boost::make_shared<text>();
+    elm->text_.reserve(Text.length());
+    for (size_t i = 0; i < Text.length(); i++)
+    {
+        if (Text[i] < 0x20 && Text[i] != L'\t' && Text[i] != L'\n' && Text[i] != L'\r') continue;
+        elm->text_ += Text[i];
+    }
+    return elm;
+}
+
+static void process_white_space(std::wstring & value, bool collapse, bool & ignore)
+{
+    std::wstring result;
+    result.reserve(value.length());
+    for (size_t j = 0; j < value.length(); j++)
+    {
+        const wchar_t c = value[j];
+        if (c == L' ' || c == L'\t' || c == L'\n' || c == L'\r')
+        {
+            if (!collapse)
+            {
+                if (c == L' ') result += c;
+            }
+            else
+            {
+                if (!ignore) result += L' ';
+                ignore = true;
+            }
+        }
+        else
+        {
+            result += c;
+            ignore = false;
+        }
+    }
+    value = result;
+}
+
+void process_white_space(office_element_ptr_array & content, bool collapse, bool & ignore)
+{
+    for (size_t i = 0; i < content.size(); i++)
+    {
+        if (!content[i]) continue;
+
+        switch (content[i]->get_type())
+        {
+        case typeTextText:
+            if (text * t = dynamic_cast<text*>(content[i].get()))
+                process_white_space(t->text_, collapse, ignore);
+            break;
+        case typeTextSequence:
+            // the paragraph moved the text in front of the field into the field
+            if (sequence * q = dynamic_cast<sequence*>(content[i].get()))
+            {
+                if (q->template_)
+                    process_white_space(*q->template_, collapse, ignore);
+            }
+            ignore = false;
+            break;
+        case typeTextSpan:
+            if (span * s = dynamic_cast<span*>(content[i].get()))
+                process_white_space(s->content_, collapse, ignore);
+            break;
+        case typeTextA:
+            if (a * l = dynamic_cast<a*>(content[i].get()))
+                process_white_space(l->content_, collapse, ignore);
+            break;
+        // marks: white space after them still follows the white space before them
+        case typeTextBookmark:
+        case typeTextBookmarkStart:
+        case typeTextBookmarkEnd:
+        case typeTextReferenceMark:
+        case typeTextReferenceMarkStart:
+        case typeTextReferenceMarkEnd:
+        case typeTextTocMark:
+        case typeTextTocMarkStart:
+        case typeTextTocMarkEnd:
+        case typeTextUserIndexMark:
+        case typeTextUserIndexMarkStart:
+        case typeTextUserIndexMarkEnd:
+        case typeTextAlphabeticalIndexMark:
+        case typeTextAlphabeticalIndexMarkStart:
+        case typeTextAlphabeticalIndexMarkEnd:
+        case typeTextChange:
+        case typeTextChangeStart:
+        case typeTextChangeEnd:
+        case typeFieldFieldmark:
+        case typeFieldFieldmarkStart:
+        case typeFieldFieldmarkEnd:
+        case typeDrawA:
+            break;
+        // text:s, text:tab, text:line-break, fields, frames, notes, ...
+        default:
+            ignore = false;
+            break;
+        }
+    }
 }
 
 //------------------------------------------------------------------------------------------------------------
@@ -454,7 +592,7 @@ void bookmark_ref::add_child_element(xml::sax* Reader, const std::wstring& Ns, c
 }
 void bookmark_ref::docx_convert(oox::docx_conversion_context& Context)
 {
-	std::wstring field_name = (ref_name_ ? L"REF " + *ref_name_ : L"REF") + L" \\h";
+	std::wstring field_name = (ref_name_ ? L"REF " + XmlUtils::EncodeXmlString(*ref_name_) : L"REF") + L" \\h";
 
 	if (reference_format_)
 	{
@@ -580,12 +718,12 @@ void span::add_child_element( xml::sax * Reader, const std::wstring & Ns, const 
 
 void span::add_text(const std::wstring & Text)
 {
-    office_element_ptr elm = text::create(Text);
+    office_element_ptr elm = text::create_in_paragraph(Text);
     content_.push_back( elm );
 }
 void span::add_space(const std::wstring & Text) 
 {
-    office_element_ptr elm = text::create(Text);
+    office_element_ptr elm = text::create_in_paragraph(Text);
     content_.push_back( elm );
 }
 void span::docx_convert(oox::docx_conversion_context & Context)
@@ -679,7 +817,9 @@ void span::xlsx_serialize(std::wostream & _Wostream, oox::xlsx_conversion_contex
 		text *t = dynamic_cast<text*>(content_[i].get());
 		if (t)
 		{
-			t->text_to_stream(_Wostream, true);
+			std::wstringstream val;
+			t->text_to_stream(val, true);
+			_Wostream << xlsx_header_footer_text(val.str());
 		}
 		else
 		{
@@ -704,6 +844,77 @@ void span::pptx_convert(oox::pptx_conversion_context & Context)
     Context.get_text_context().end_span();
 	Context.get_text_context().get_styles_context().end_process_style();
 }
+//------------------------------------------------------------------------------------------------------------
+const wchar_t * meta::ns = L"text";
+const wchar_t * meta::name = L"meta";
+
+std::wostream & meta::text_to_stream(std::wostream & _Wostream, bool bXmlEncode) const
+{
+    for (size_t i = 0; i < content_.size(); i++)
+    {
+        content_[i]->text_to_stream(_Wostream, bXmlEncode);
+    }
+    return _Wostream;
+}
+
+void meta::add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name)
+{
+    CP_CREATE_ELEMENT(content_);
+}
+
+void meta::add_text(const std::wstring & Text)
+{
+    office_element_ptr elm = text::create(Text);
+    content_.push_back( elm );
+}
+
+void meta::add_space(const std::wstring & Text)
+{
+    office_element_ptr elm = text::create(Text);
+    content_.push_back( elm );
+}
+
+void meta::docx_convert(oox::docx_conversion_context & Context)
+{
+    for (size_t i = 0; i < content_.size(); i++)
+    {
+        content_[i]->docx_convert(Context);
+    }
+}
+
+void meta::xlsx_convert(oox::xlsx_conversion_context & Context)
+{
+    for (size_t i = 0; i < content_.size(); i++)
+    {
+        content_[i]->xlsx_convert(Context);
+    }
+}
+
+void meta::xlsx_serialize(std::wostream & _Wostream, oox::xlsx_conversion_context & Context)
+{
+    for (size_t i = 0; i < content_.size(); i++)
+    {
+        if (text *t = dynamic_cast<text*>(content_[i].get()))
+        {
+            t->text_to_stream(_Wostream, true);
+        }
+        else if (paragraph_content_element *element = dynamic_cast<paragraph_content_element*>(content_[i].get()))
+        {
+            element->xlsx_serialize(_Wostream, Context);
+        }
+    }
+}
+
+void meta::pptx_convert(oox::pptx_conversion_context & Context)
+{
+    for (size_t i = 0; i < content_.size(); i++)
+    {
+        content_[i]->pptx_convert(Context);
+    }
+}
+//------------------------------------------------------------------------------------------------------------
+const wchar_t * meta_field::ns = L"text";
+const wchar_t * meta_field::name = L"meta-field";
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * a::ns = L"text";
 const wchar_t * a::name = L"a";
@@ -734,12 +945,12 @@ void a::add_child_element( xml::sax * Reader, const std::wstring & Ns, const std
 
 void a::add_text(const std::wstring & Text)
 {
-    office_element_ptr elm = text::create(Text) ;
+    office_element_ptr elm = text::create_in_paragraph(Text);
     content_.push_back( elm );
 }
 void a::add_space(const std::wstring & Text) 
 {
-    office_element_ptr elm = text::create(Text);
+    office_element_ptr elm = text::create_in_paragraph(Text);
     content_.push_back( elm );
 }
 void a::docx_convert(oox::docx_conversion_context & Context)
@@ -785,7 +996,14 @@ void a::docx_convert(oox::docx_conversion_context & Context)
 		std::wstring rId;
 		rId = Context.add_hyperlink(ref, false);
 
-		_Wostream << L"<w:hyperlink r:id=\"" << rId << L"\">";
+		_Wostream << L"<w:hyperlink r:id=\"" << rId << L"\"";
+		if (office_target_frame_name_)
+		{
+			std::wstringstream frame;
+			frame << *office_target_frame_name_;
+			_Wostream << L" w:tgtFrame=\"" << XmlUtils::EncodeXmlString(frame.str()) << L"\"";
+		}
+		_Wostream << L">";
 	}
 
     style_instance * styleInst = NULL;
@@ -874,11 +1092,6 @@ static std::wstring convert_href(oox::pptx_conversion_context& Context, const st
 void a::pptx_convert(oox::pptx_conversion_context & Context)
 {
 	Context.get_text_context().start_hyperlink();
-	for (size_t i = 0; i < content_.size(); i++)
-    {
-        content_[i]->pptx_convert(Context);
-    }
-	
 	std::wstring href = xlink_attlist_.href_.get_value_or(L"");
 
 	if (boost::algorithm::starts_with(href, L"#"))
@@ -891,6 +1104,11 @@ void a::pptx_convert(oox::pptx_conversion_context & Context)
 	std::wstring hId = Context.get_slide_context().add_hyperlink(href);
 	
 	Context.get_text_context().set_rel_id(hId);
+
+	for (size_t i = 0; i < content_.size(); i++)
+    {
+        content_[i]->pptx_convert(Context);
+    }
 
 	Context.get_text_context().end_hyperlink();
 }
@@ -950,6 +1168,23 @@ void note::add_attributes( const xml::attributes_wc_ptr & Attributes )
 {
     CP_APPLY_ATTR(L"text:id", text_id_, std::wstring(L""));
     CP_APPLY_ATTR(L"text:note-class", text_note_class_, noteclass(noteclass::Footnote));
+
+    document_context * context = getContext();
+    if (context && text_note_class_.get_type() == noteclass::Endnote)
+    {
+        // the sections around the endnote decide where it is printed (office_text::docx_convert):
+        // the innermost one is enough, each section knows the section around it
+        int innermost = -1;
+        for (size_t i = context->levels.size(); i > 0; i--)
+        {
+            if (const section * around = dynamic_cast<const section *>(context->levels[i - 1]))
+            {
+                innermost = around->index();
+                break;
+            }
+        }
+        context->endnote_sections.insert(innermost);
+    }
 }
 
 void note::add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name)
@@ -1023,15 +1258,42 @@ void note::docx_convert(oox::docx_conversion_context & Context)
 const wchar_t * ruby::ns = L"text";
 const wchar_t * ruby::name = L"ruby";
 
+void ruby::docx_convert(oox::docx_conversion_context & Context)
+{
+    // The editor has no ruby model, so a w:ruby would lose the text again: write the base text as normal runs
+    // and drop the annotation.
+    if (text_ruby_base_)
+        text_ruby_base_->docx_convert(Context);
+}
+
+// The plain text is the base only, as in docx_convert: it feeds alphabetical index entries (XE) and the matching of
+// "#...|outline" links to headings, where the annotation would add text that is not in the document.
 std::wostream & ruby::text_to_stream(std::wostream & _Wostream, bool bXmlEncode) const
 {
     if (text_ruby_base_)
         text_ruby_base_->text_to_stream(_Wostream, bXmlEncode);
 
-    if (text_ruby_text_)
-        text_ruby_text_->text_to_stream(_Wostream, bXmlEncode);
-
     return _Wostream;
+}
+
+const office_element_ptr_array * ruby::base_content() const
+{
+    const ruby_base * base = dynamic_cast<const ruby_base *>(text_ruby_base_.get());
+    return base ? &base->content() : NULL;
+}
+
+void ruby::xlsx_convert(oox::xlsx_conversion_context & Context)
+{
+    // A cell has no ruby: keep the base text and drop the annotation, as LibreOffice Calc does.
+    if (text_ruby_base_)
+        text_ruby_base_->xlsx_convert(Context);
+}
+
+void ruby::xlsx_serialize(std::wostream & _Wostream, oox::xlsx_conversion_context & Context)
+{
+    // Page headers and footers have no ruby either: write the base text only.
+    if (text_ruby_base_)
+        text_ruby_base_->text_to_stream(_Wostream, true);
 }
 
 void ruby::add_attributes( const xml::attributes_wc_ptr & Attributes )
@@ -1098,7 +1360,7 @@ void title::xlsx_serialize(std::wostream& _Wostream, oox::xlsx_conversion_contex
 	}
 	else
 	{
-		_Wostream << _title;
+		_Wostream << xlsx_header_footer_text(_title);
 	}
 }
 void title::pptx_convert(oox::pptx_conversion_context & Context)
@@ -1162,6 +1424,8 @@ std::wostream & chapter::text_to_stream(std::wostream & _Wostream, bool bXmlEnco
 void chapter::add_attributes( const xml::attributes_wc_ptr & Attributes )
 {
     CP_APPLY_ATTR(L"text:fixed", text_fixed_);
+    CP_APPLY_ATTR(L"text:display", text_display_);
+    CP_APPLY_ATTR(L"text:outline-level", text_outline_level_);
 }
 void chapter::add_text(const std::wstring & Text)
 {
@@ -1169,7 +1433,19 @@ void chapter::add_text(const std::wstring & Text)
 }
 void chapter::docx_convert(oox::docx_conversion_context & Context)
 {
- 	docx_serialize_field(L"BIBLIOGRAPHY", text_, Context);
+	// WordprocessingML has no chapter field: STYLEREF to the heading style of the outline
+	// level shows its name, with \n its number (LibreOffice's DOCX export writes STYLEREF
+	// "Heading N" too). Number and name together need two fields; the name is kept, the
+	// cached result keeps both. Both attributes are required; without them, number-and-name
+	// of level 1 is assumed.
+	const int level = (std::max)(1, text_outline_level_.get_value_or(1));
+	const std::wstring display = text_display_.get_value_or(L"number-and-name");
+
+	std::wstring instr = L" STYLEREF \"Heading " + std::to_wstring(level) + L"\"";
+	if (display == L"number" || display == L"plain-number")
+		instr += L" \\n";
+
+	docx_serialize_field(instr + L" ", text_, Context);
 }
 
 void chapter::xlsx_convert(oox::xlsx_conversion_context & Context)
@@ -1360,6 +1636,14 @@ void text_date::xlsx_serialize(std::wostream & _Wostream, oox::xlsx_conversion_c
 {
 	_Wostream << L"&amp;D";
 }
+void text_date::xlsx_convert(oox::xlsx_conversion_context & Context)
+{
+	// SpreadsheetML cell and comment text has no fields: keep the date as stored in the document.
+	if (text_)
+	{
+		text_->xlsx_convert(Context);
+	}
+}
 void text_date::pptx_convert(oox::pptx_conversion_context & Context)
 {
     Context.get_text_context().start_field(oox::date, style_data_style_name_.get_value_or(L""));
@@ -1509,7 +1793,7 @@ void sequence_ref::docx_convert(oox::docx_conversion_context & Context)
 	if (!ref_name_) return;
 
 	Context.finish_run();
-	Context.output_stream() << L"<w:fldSimple w:instr=\" REF " << *ref_name_ << L" \\h\">";
+	Context.output_stream() << L"<w:fldSimple w:instr=\" REF " << XmlUtils::EncodeXmlString(*ref_name_) << L" \\h\">";
 	Context.add_new_run();
 	if (text_)
 		text_->docx_convert(Context);
@@ -1569,7 +1853,9 @@ void sequence::docx_convert(oox::docx_conversion_context & Context)
 	if (template_)
 	{
 		Context.add_new_run();
-		Context.output_stream() << L"<w:t>" << *template_ << L"</w:t>";
+		// the label ("Figure ") usually ends with the space before the number
+		Context.output_stream() << L"<w:t xml:space=\"preserve\">" << XmlUtils::EncodeXmlString(*template_, true)
+			<< L"</w:t>";
 		Context.finish_run();
 	}
 
@@ -1643,7 +1929,7 @@ void expression::docx_convert(oox::docx_conversion_context & Context)
 	strm << L"<w:r><w:fldChar w:fldCharType=\"begin\"></w:fldChar></w:r>";
 	strm << L"<w:r><w:instrText>FORMTEXT</w:instrText></w:r>";
 	strm << L"<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>";
-	strm << L"<w:r><w:t>" << text_ << L"</w:t></w:r>";
+	strm << L"<w:r><w:t>" << XmlUtils::EncodeXmlString(text_) << L"</w:t></w:r>";
     strm << L"<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
 }
 //------------------------------------------------------------------------------------------------------------
@@ -1672,7 +1958,7 @@ void text_input::docx_convert(oox::docx_conversion_context & Context)
 	strm << L"<w:r><w:fldChar w:fldCharType=\"begin\"></w:fldChar></w:r>";
 	strm << L"<w:r><w:instrText>FORMTEXT</w:instrText></w:r>";
 	strm << L"<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>";
-	strm << L"<w:r><w:t>" << text_ << L"</w:t></w:r>";
+	strm << L"<w:r><w:t>" << XmlUtils::EncodeXmlString(text_) << L"</w:t></w:r>";
     strm << L"<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
 }
 //-------------------------------------------------------------------------------------------------------------------
@@ -1732,7 +2018,7 @@ void text_drop_down::docx_convert(oox::docx_conversion_context & Context)
 		content_[i]->docx_convert(Context);
 	}
 	strm << L"</w:dropDownList></w:sdtPr><w:sdtEndPr/><w:sdtContent>";
-	strm << L"<w:r><w:t>" << text_ << L"</w:t></w:r>";
+	strm << L"<w:r><w:t>" << XmlUtils::EncodeXmlString(text_) << L"</w:t></w:r>";
 	strm << L"</w:sdtContent></w:sdt>";
 }
 //-------------------------------------------------------------------------------------------------------------------
@@ -1747,7 +2033,8 @@ void text_label::docx_convert(oox::docx_conversion_context & Context)
 {
     std::wostream & strm = Context.output_stream();
 	
-	strm << L"<w:listItem w:value=\"" << text_value_.get_value_or(L"") << L"\" w:displayText=\"" << text_value_.get_value_or(L"") << L"\"/>";
+	const std::wstring value = XmlUtils::EncodeXmlString(text_value_.get_value_or(L""));
+	strm << L"<w:listItem w:value=\"" << value << L"\" w:displayText=\"" << value << L"\"/>";
 }
 //-------------------------------------------------------------------------------------------------------------------
 const wchar_t * sheet_name::ns = L"text";
@@ -1767,6 +2054,14 @@ void sheet_name::docx_convert(oox::docx_conversion_context & Context)
 void sheet_name::xlsx_serialize(std::wostream & _Wostream, oox::xlsx_conversion_context & Context)
 {
 	_Wostream << L"&amp;A";
+}
+void sheet_name::xlsx_convert(oox::xlsx_conversion_context & Context)
+{
+	// SpreadsheetML cell and comment text has no fields: keep the sheet name as stored in the document.
+	if (text_)
+	{
+		text_->xlsx_convert(Context);
+	}
 }
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * author_name::ns = L"text";
@@ -1873,6 +2168,33 @@ void sender_company::add_text(const std::wstring & Text)
 void sender_company::docx_convert(oox::docx_conversion_context & Context)
 {
 	docx_serialize_sdt_placeholder(L"Sender company", text_, Context);
+}
+//------------------------------------------------------------------------------------------------------------
+const wchar_t * database_display::ns = L"text";
+const wchar_t * database_display::name = L"database-display";
+
+std::wostream & database_display::text_to_stream(std::wostream & _Wostream, bool bXmlEncode) const
+{
+    if (text_display_ && *text_display_ == L"none") return _Wostream;
+
+    CP_SERIALIZE_TEXT(text_, bXmlEncode);
+    return _Wostream;
+}
+void database_display::add_attributes( const xml::attributes_wc_ptr & Attributes )
+{
+	CP_APPLY_ATTR(L"text:display", text_display_);
+}
+void database_display::add_text(const std::wstring & Text)
+{
+    text_ = text::create(Text) ;
+}
+void database_display::docx_convert(oox::docx_conversion_context & Context)
+{
+	// text:display="none" is a hidden field: LibreOffice does not show its value.
+	if (text_display_ && *text_display_ == L"none") return;
+
+	// The current value of the database column, e.g. "<Last Name>" in a mail merge template.
+	docx_serialize_run(text_, Context);
 }
 //------------------------------------------------------------------------------------------------------------
 const wchar_t * sender_postal_code::ns = L"text";

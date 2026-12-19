@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #pragma once
 
@@ -764,7 +779,10 @@ public:
     _CP_OPT(bool)								text_dont_balance_text_columns_;
     
     // 15.7.9
-    // TODO text-notes-configuration
+    office_element_ptr_array					text_notes_configuration_;
+
+    // the section prints its endnotes at its own end (LibreOffice writes the element only then)
+    bool collects_endnotes() const;
 
 };
 
@@ -857,6 +875,9 @@ public:
 	bool compare( const style_page_layout_properties_attlist & attlist );
 	void add_attributes( const xml::attributes_wc_ptr & Attributes );
 
+	// Fit to pages as XLSX fitToWidth/fitToHeight (0 = no limit in that direction).
+	bool get_fit_to_pages(unsigned int & width, unsigned int & height) const;
+
 	void docx_convert_serialize(std::wostream & strm, oox::docx_conversion_context & Context, _CP_OPT(odf_types::length_or_percent) margin_left, 
 																								_CP_OPT(odf_types::length_or_percent) margin_right);
     void pptx_convert(oox::pptx_conversion_context & Context);
@@ -886,7 +907,7 @@ public:
     _CP_OPT(odf_types::style_print)			style_print_;
     _CP_OPT(odf_types::direction)			style_print_page_order_;
     _CP_OPT(odf_types::percent)				style_scale_to_;
-    _CP_OPT(unsigned int)					style_scale_to_pages_;
+    _CP_OPT(int)							style_scale_to_pages_;	// signed: a negative value is invalid, not huge
     _CP_OPT(odf_types::table_centering)		style_table_centering_;
     _CP_OPT(odf_types::length)				style_footnote_max_height_;
     odf_types::common_writing_mode_attlist	common_writing_mode_attlist_;
@@ -898,8 +919,10 @@ public:
     _CP_OPT(bool)							style_layout_grid_ruby_below_;  
 	_CP_OPT(bool)							style_layout_grid_print_;
     _CP_OPT(bool)							style_layout_grid_display_;
-	_CP_OPT(unsigned int)					loext_scale_to_X_;
-	_CP_OPT(unsigned int)					loext_scale_to_Y_;
+	_CP_OPT(int)							style_scale_to_X_;
+	_CP_OPT(int)							style_scale_to_Y_;
+	_CP_OPT(int)							loext_scale_to_X_;
+	_CP_OPT(int)							loext_scale_to_Y_;
 
 };
 

@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 
 #include "ConvertDocx2Txt.h"
@@ -310,13 +325,13 @@ namespace Docx2Txt
 	std::wstring Converter_Impl::convert(OOX::Logic::CRun* pRun,
 										 OOX::CDocument *pDocument, OOX::CNumbering* pNumbering, OOX::CStyles* pStyles)
 	{
-		if (pRun == NULL) return L"";
+		if (pRun == nullptr) return L"";
 		
 		std::wstring line;
 
 		for (size_t j = 0; pRun && j < pRun->m_arrItems.size(); ++j)
 		{
-			if (pRun->m_arrItems[j] == NULL) continue;
+			if (pRun->m_arrItems[j] == nullptr) continue;
 
 			if (pRun->m_arrItems[j]->getType() == OOX::et_w_fldChar)
 			{
@@ -326,10 +341,10 @@ namespace Docx2Txt
 				{
 					if (fldChar->m_oFldCharType->GetValue() == SimpleTypes::fldchartypeBegin)	m_Field.push_back(true);
 					else if (fldChar->m_oFldCharType->GetValue() == SimpleTypes::fldchartypeEnd)m_Field.pop_back();
-					else if (false == m_Field.empty()) m_Field[m_Field.size() - 1] = false;
+					else if (!m_Field.empty()) m_Field[m_Field.size() - 1] = false;
 				}
 			}
-			else if ((m_Field.empty()) || (m_Field.back() == false))
+			else if ((m_Field.empty()) || (!m_Field.back()))
 			{
 				bool caps = false;
 				//
@@ -404,7 +419,7 @@ namespace Docx2Txt
 	void Converter_Impl::convert(OOX::Logic::CParagraph* pParagraph, std::vector<std::wstring>& textOut, bool bEnter,
 								 OOX::CDocument *pDocument, OOX::CNumbering* pNumbering, OOX::CStyles* pStyles)
 	{
-		if (pParagraph == NULL) return;
+		if (pParagraph == nullptr) return;
 
 		std::wstring line;
 
@@ -418,7 +433,7 @@ namespace Docx2Txt
 			{
 				styleName = pParagraph->m_oParagraphProperty->m_oPStyle->m_sVal.IsInit() ? pParagraph->m_oParagraphProperty->m_oPStyle->m_sVal.get() : L"";
 			}
-			if (false == styleName.empty() && pStyles)
+			if (!styleName.empty() && pStyles)
 			{
 				std::map<std::wstring, size_t>::iterator pFind = pStyles->m_mapStyleNames.find(styleName);
 
@@ -428,25 +443,25 @@ namespace Docx2Txt
 
 					if ((style) && (style->m_oParPr.IsInit()) && (style->m_oParPr->m_oNumPr.IsInit()))
 					{
-						if (false == pParagraph->m_oParagraphProperty->m_oNumPr.IsInit())
+						if (!pParagraph->m_oParagraphProperty->m_oNumPr.IsInit())
 						{
 							pParagraph->m_oParagraphProperty->m_oNumPr = style->m_oParPr->m_oNumPr;
 						}
-						if (true == style->m_oParPr->m_oNumPr->m_oIlvl.IsInit())
+						if (style->m_oParPr->m_oNumPr->m_oIlvl.IsInit())
 						{
 							level = style->m_oParPr->m_oNumPr->m_oIlvl->m_oVal.IsInit() ? *style->m_oParPr->m_oNumPr->m_oIlvl->m_oVal + 1 : 0;
 						}
 					}
 				}
 			}
-			if (true == pParagraph->m_oParagraphProperty->m_oNumPr.IsInit())
+			if (pParagraph->m_oParagraphProperty->m_oNumPr.IsInit())
 			{
-				if (true == pParagraph->m_oParagraphProperty->m_oNumPr->m_oIlvl.IsInit())
+				if (pParagraph->m_oParagraphProperty->m_oNumPr->m_oIlvl.IsInit())
 				{
 					level = pParagraph->m_oParagraphProperty->m_oNumPr->m_oIlvl->m_oVal.IsInit() ?
 								*pParagraph->m_oParagraphProperty->m_oNumPr->m_oIlvl->m_oVal + 1 : 0;
 				}
-				if (true == pParagraph->m_oParagraphProperty->m_oNumPr->m_oNumID.IsInit())
+				if (pParagraph->m_oParagraphProperty->m_oNumPr->m_oNumID.IsInit())
 				{
 					listNum = pParagraph->m_oParagraphProperty->m_oNumPr->m_oNumID->m_oVal.IsInit() ?
 								*pParagraph->m_oParagraphProperty->m_oNumPr->m_oNumID->m_oVal : 1;
@@ -495,7 +510,7 @@ namespace Docx2Txt
 					}
 				}
 
-				OOX::Numbering::CAbstractNum* abstractNum = NULL;
+				OOX::Numbering::CAbstractNum* abstractNum = nullptr;
 				
 				std::map<int, size_t>::iterator pFindAbstract = pNumbering->m_mapAbstractNum.find(abstractNumId);
 
@@ -512,9 +527,9 @@ namespace Docx2Txt
 						if (lvl)
 						{
 							ind_level = pFind->second;
-							if (false == startLvl.IsInit() && lvl->m_oStart.IsInit())
+							if (!startLvl.IsInit() && lvl->m_oStart.IsInit())
 								startLvl = lvl->m_oStart->m_oVal;
-							if (false == restartLvl.IsInit() && lvl->m_oLvlRestart.IsInit())
+							if (!restartLvl.IsInit() && lvl->m_oLvlRestart.IsInit())
 								restartLvl = lvl->m_oLvlRestart->m_oVal;
 						}
 					}
@@ -605,7 +620,7 @@ namespace Docx2Txt
 
 		for (size_t	i = 0; i < pParagraph->m_arrItems.size(); ++i)
 		{
-			if (pParagraph->m_arrItems[i] == NULL) continue;
+			if (pParagraph->m_arrItems[i] == nullptr) continue;
 
 			switch (pParagraph->m_arrItems[i]->getType())
 			{
@@ -648,7 +663,7 @@ namespace Docx2Txt
 					for (size_t j = 0; j < arDisplay.size(); ++j)
 						line += arDisplay[j];
 
-					if (false == sTarget.empty())
+					if (!sTarget.empty())
 					{
 						line += L"(" + sTarget + L")";
 					}

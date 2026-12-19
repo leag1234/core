@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 cmake_minimum_required(VERSION 3.10)
 
 project(x2tlib)
@@ -191,6 +194,20 @@ endif()
 if( MSVC )
     set_target_properties(x2tlib PROPERTIES
         WINDOWS_EXPORT_ALL_SYMBOLS ON
+    )
+endif()
+
+if( ANDROID )
+    # Name and C API (X2T_Convert, GetOfficeFileFormat) expected by the
+    # libx2t JNI wrapper (X2tConverter/build/Android)
+    set_target_properties(x2tlib PROPERTIES
+        OUTPUT_NAME x2t
+    )
+    target_sources(x2tlib PRIVATE
+        ${X2T_ROOT_DIR}/src/dylib/x2t.cpp
+    )
+    target_compile_definitions(x2tlib PRIVATE
+        BUILD_X2T_AS_LIBRARY_DYLIB
     )
 endif()
 

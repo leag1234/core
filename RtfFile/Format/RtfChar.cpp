@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include "RtfChar.h"
 #include "RtfDocument.h"
@@ -34,7 +49,7 @@ bool RtfAbsPosTab::IsValid()
 {
 	return a_none != m_eAlignment && r_none != m_eRelative;
 }
-std::wstring RtfAbsPosTab::RenderToRtf(RenderParameter oRenderParameter)
+std::wstring RtfAbsPosTab::RenderToRtf(RenderParameter /*oRenderParameter*/)
 {
 	std::wstring sResult;
 	switch( m_eLeader )
@@ -56,11 +71,11 @@ std::wstring RtfAbsPosTab::RenderToRtf(RenderParameter oRenderParameter)
 		case a_center:	sResult += L"c";	break;
 		case a_right:	sResult += L"r";	break;
 	}
-	if( false == sResult.empty() )
+	if( !sResult.empty() )
 		sResult = L"{" + sResult + L"}";
 	return sResult;
 }
-std::wstring RtfAbsPosTab::RenderToOOX(RenderParameter oRenderParameter)
+std::wstring RtfAbsPosTab::RenderToOOX(RenderParameter /*oRenderParameter*/)
 {
 	std::wstring sResult;
 	switch( m_eLeader )
@@ -196,7 +211,7 @@ std::wstring RtfChar::renderTextToXML( std::wstring sParam, bool bDelete )
     std::wstring sResult;
 	if( L"Text" == sParam )
     {
-		if (bDelete == false)
+		if (!bDelete)
 		{
 			sResult += L"<w:t xml:space= \"preserve\">";
                 sResult += XmlUtils::EncodeXmlString( m_sChars, true );
@@ -227,14 +242,11 @@ std::wstring RtfChar::renderRtfText( std::wstring& sText, void* poDocument, RtfC
 {
     RtfDocument* pDocument = static_cast<RtfDocument*>(poDocument);
 	
-	int iFont = 0;
-	if (oCharProperty) iFont = oCharProperty->m_nFont;
-
-    int nCodePage = -1;
+	int nCodePage = -1;
     //apply the codepage parameters from the current font todo associated fonts.
     //TODO understand fonts and their selection
     RtfFont oFont;
-    if( NULL != oCharProperty && true == pDocument->m_oFontTable.GetFont( oCharProperty->m_nFont, oFont ) )
+    if( nullptr != oCharProperty && pDocument->m_oFontTable.GetFont( oCharProperty->m_nFont, oFont ) )
     {
         if( PROP_DEF != oFont.m_nCharset )
             nCodePage = RtfUtility::CharsetToCodepage( oFont.m_nCharset );
@@ -249,7 +261,7 @@ std::wstring RtfChar::renderRtfText(const std::wstring& sText)
 	std::wstring sResult;
 	for (size_t i = 0; i < sText.length(); i++)
 	{
-		int nUnicode = (int)sText[i];
+		int nUnicode = static_cast<int>(static_cast<unsigned int>(sText[i]));
 
 		if (0 < nUnicode && nUnicode <= 0x8000)
 		{
@@ -301,6 +313,7 @@ std::wstring RtfChar::renderRtfText( std::wstring& sText, void* poDocument, int 
 	{
 		nCodePage = pDocument->m_lcidConverter.get_codepage(pDocument->m_nUserLCID);
 	} 
+	(void)nCodePage; //the codepage is not needed by the encoder below
 
 	if (bMarker)
 		sResult += L"{\\uc1";
@@ -317,7 +330,7 @@ std::wstring RtfChar::RenderToRtf(RenderParameter oRenderParameter)
 
     if( RENDER_TO_RTF_PARAM_CHAR ==  oRenderParameter.nType )
     {
-        if( true == m_bRtfEncode )
+        if( m_bRtfEncode )
             result += renderRtfText( m_sChars, oRenderParameter.poDocument, &m_oProperty );
         else
             result += m_sChars;
@@ -325,7 +338,7 @@ std::wstring RtfChar::RenderToRtf(RenderParameter oRenderParameter)
     else
     {
         std::wstring sText;
-        if( true == m_bRtfEncode )
+        if( m_bRtfEncode )
             sText = renderRtfText( m_sChars, oRenderParameter.poDocument, &m_oProperty );
         else
             sText = m_sChars;
@@ -354,14 +367,14 @@ RtfCharSpecial::RtfCharSpecial()
 	m_nTextWrapBreak	= PROP_DEF;
 	m_nSoftHeight		= PROP_DEF;
 }
-std::wstring RtfCharSpecial::_RenderToOOX(RenderParameter oRenderParameter)
+std::wstring RtfCharSpecial::_RenderToOOX(RenderParameter /*oRenderParameter*/)
 {
     std::wstring sResult;
 	switch( m_eType )
 	{
-		case rsc_chdate:		sResult += L"";										break;
-		case rsc_chdpl:			sResult += L"";										break;
-		case rsc_chdpa:			sResult += L"";										break;
+		case rsc_chdate:
+		case rsc_chdpl:
+		case rsc_chdpa:
 		case rsc_chtime:		sResult += L"";										break;
 		case rsc_chpgn:			sResult += L"<w:pgNum />";							break;
 		case rsc_sectnum:		sResult += L"";										break;
@@ -373,18 +386,18 @@ std::wstring RtfCharSpecial::_RenderToOOX(RenderParameter oRenderParameter)
 		case rsc_page:			sResult += L"<w:br w:type=\"page\"/>";				break;
 		case rsc_column:		sResult += L"<w:br w:type=\"column\"/>";			break;
 		case rsc_line:			sResult += L"<w:br w:type=\"textWrapping\" w:clear=\"none\"/>";break;
-		case rsc_softpage:		sResult += L"";										break;
-		case rsc_softcol:		sResult += L"";										break;
+		case rsc_softpage:
+		case rsc_softcol:
 		case rsc_softline:		sResult += L"";										break;
 		case rsc_tab:			sResult += L"<w:tab/>";								break;
-		case rsc_emspace:		sResult += L"";										break;
-		case rsc_qmspace:		sResult += L"";										break;
-		case rsc_Formula:		sResult += L"";										break;
-		case rsc_zwbo:			sResult += L"";										break;
-		case rsc_zwnbo:			sResult += L"";										break;
-		case rsc_zwj:			sResult += L"";										break;
+		case rsc_emspace:
+		case rsc_qmspace:
+		case rsc_Formula:
+		case rsc_zwbo:
+		case rsc_zwnbo:
+		case rsc_zwj:
 		case rsc_zwnj:			sResult += L"";										break;
-		case rsc_OptHyphen:		sResult += L"<w:t xml:space=\"preserve\">-</w:t>";	break;//<w:softHyphen/>
+		case rsc_OptHyphen:		//<w:softHyphen/>
 		case rsc_NonBrHyphen:	sResult += L"<w:t xml:space=\"preserve\">-</w:t>";	break;//<w:nonBreakHyphen/>
 		case rsc_NonBrSpace:	sResult += L"<w:t xml:space=\"preserve\"> </w:t>";	break;
 	}
@@ -394,6 +407,7 @@ std::wstring RtfCharSpecial::_RenderToOOX(RenderParameter oRenderParameter)
 		case 1: sResult += L"<w:br w:type=\"textWrapping\" w:clear=\"left\"/>";		break;
 		case 2: sResult += L"<w:br w:type=\"textWrapping\" w:clear=\"right\"/>";	break;
 		case 3: sResult += L"<w:br w:type=\"textWrapping\" w:clear=\"all\"/>";		break;
+		default: break;
 	}
 	return sResult;
 }
@@ -460,7 +474,7 @@ std::wstring RtfCharSpecial::RenderToRtf(RenderParameter oRenderParameter)
 		case rsc_chtime:		sResult += L"\\chtime";		break;
 		case rsc_chpgn:			sResult += L"\\chpgn";		break;
 		case rsc_sectnum:		sResult += L"\\sectnum";		break;
-		case rsc_chftn:			sResult += L"\\chftn";		break;
+		case rsc_chftn:
 		case rsc_chftnEnd:		sResult += L"\\chftn";		break;
 		case rsc_chatn:			sResult += L"\\chatn";		break;
 		case rsc_chftnsep:		sResult += L"\\chftnsep";	break;

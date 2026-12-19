@@ -1,26 +1,41 @@
 ﻿/*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #include <iostream>
 
@@ -637,14 +652,6 @@ void style::add_attributes( const xml::attributes_wc_ptr & Attributes )
 		else
 			style_default_outline_level_= XmlUtils::GetInteger(*sTest);
 	}
-
-	if (style_master_page_name_)
-	{
-		if (style_master_page_name_->empty())
-		{
-			style_master_page_name_.reset();
-		}
-	}
 }
 
 void style::add_child_element( xml::sax * Reader, const std::wstring & Ns, const std::wstring & Name)
@@ -929,10 +936,24 @@ void style_section_properties::add_child_element( xml::sax * Reader, const std::
         CP_CREATE_ELEMENT(style_background_image_);    
     else if (L"style" == Ns && L"columns" == Name)
         CP_CREATE_ELEMENT(style_columns_);        
+    else if (L"text" == Ns && L"notes-configuration" == Name)
+        CP_CREATE_ELEMENT(text_notes_configuration_);
     else
     {
         CP_NOT_APPLICABLE_ELM();
     }
+}
+
+bool style_section_properties::collects_endnotes() const
+{
+    for (size_t i = 0; i < text_notes_configuration_.size(); i++)
+    {
+        const text_notes_configuration * conf =
+            dynamic_cast<const text_notes_configuration *>(text_notes_configuration_[i].get());
+        if (conf && conf->noteclass_.get_type() == noteclass::Endnote)
+            return true;
+    }
+    return false;
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1073,7 +1094,7 @@ void style_page_layout_properties_attlist::add_attributes( const xml::attributes
     CP_APPLY_ATTR(L"style:print",					style_print_);
     CP_APPLY_ATTR(L"style:print-page-order",		style_print_page_order_);
     CP_APPLY_ATTR(L"style:scale-to",				style_scale_to_);
-    CP_APPLY_ATTR(L"style:scale-to_pages",			style_scale_to_pages_);
+    CP_APPLY_ATTR(L"style:scale-to-pages",			style_scale_to_pages_);
     CP_APPLY_ATTR(L"style:table-centering",			style_table_centering_);
     CP_APPLY_ATTR(L"style:footnote-max-height",		style_footnote_max_height_);
     
@@ -1087,8 +1108,36 @@ void style_page_layout_properties_attlist::add_attributes( const xml::attributes
     CP_APPLY_ATTR(L"style:layout-grid-ruby-below",	style_layout_grid_ruby_below_);  
     CP_APPLY_ATTR(L"style:layout-grid-print",		style_layout_grid_print_);
     CP_APPLY_ATTR(L"style:layout-grid-display",		style_layout_grid_display_);
+	CP_APPLY_ATTR(L"style:scale-to-X",				style_scale_to_X_);
+	CP_APPLY_ATTR(L"style:scale-to-Y",				style_scale_to_Y_);
 	CP_APPLY_ATTR(L"loext:scale-to-X",				loext_scale_to_X_);
 	CP_APPLY_ATTR(L"loext:scale-to-Y",				loext_scale_to_Y_);
+}
+
+bool style_page_layout_properties_attlist::get_fit_to_pages(unsigned int & width, unsigned int & height) const
+{
+	// style:scale-to-X/-Y (ODF 1.3), or loext:scale-to-X/-Y in files from before ODF 1.3;
+	// the values are positive integers, anything else counts as no limit
+	auto pages = [](const _CP_OPT(int) & value, const _CP_OPT(int) & fallback)
+	{
+		const int count = value ? *value : fallback.get_value_or(0);
+		return count > 0 ? (unsigned int)count : 0u;
+	};
+	width	= pages(style_scale_to_X_, loext_scale_to_X_);
+	height	= pages(style_scale_to_Y_, loext_scale_to_Y_);
+
+	if (width > 0 || height > 0)
+		return true;
+
+	// style:scale-to-pages is a page count in total, which XLSX does not have;
+	// one page wide and that many pages high, as LibreOffice exports it
+	if (style_scale_to_pages_ && *style_scale_to_pages_ > 0)
+	{
+		width	= 1;
+		height	= (unsigned int)*style_scale_to_pages_;
+		return true;
+	}
+	return false;
 }
 
 bool style_page_layout_properties_attlist::compare( const style_page_layout_properties_attlist & attlst )
@@ -1420,18 +1469,22 @@ void style_page_layout_properties::add_child_element( xml::sax * Reader, const s
 
 bool style_page_layout_properties::docx_background_serialize(std::wostream & strm, oox::docx_conversion_context & Context, oox::_oox_fill & fill, int id)
 {
-	if (attlist_.common_background_color_attlist_.fo_background_color_ && 
-		attlist_.common_background_color_attlist_.fo_background_color_->get_type() == background_color::Transparent)
-		return true; //??
-    //transparent background
-	
+	const bool transparent = attlist_.common_background_color_attlist_.fo_background_color_ &&
+		attlist_.common_background_color_attlist_.fo_background_color_->get_type() == background_color::Transparent;
+
+	// A transparent colour without a fill means no page background. A transparent colour with a fill
+	// keeps the fill: LibreOffice writes a page picture with a transparent colour, as draw:fill="bitmap"
+	// (current versions) or style:background-image (older versions).
+	if (transparent && fill.type <= 0)
+		return true;
+
 	CP_XML_WRITER(strm)
 	{
 		CP_XML_NODE(L"w:background")
 		{
 			std::wstring color = L"ffffff";
-			
-			if (attlist_.common_background_color_attlist_.fo_background_color_)
+
+			if (attlist_.common_background_color_attlist_.fo_background_color_ && !transparent)
 				color = attlist_.common_background_color_attlist_.fo_background_color_->get_color().get_hex_value();
 			
 			CP_XML_ATTR(L"w:color", color);
@@ -1446,7 +1499,7 @@ int style_page_layout_properties::DetectPageSize(double w, double h)
 {
 	int result = 0;
 
-	if (w > 209.99) // A4 and more
+	if (w > 209.5) // A4 and more (LibreOffice writes A4 as 20.999cm x 29.699cm)
 	{
 		if		(			w < 211 && h > 296 && h < 298) result = 9;	//  pagesizeA4Paper;
 		else if (w > 279 && w < 280 && h > 431 && h < 433) result = 3;	//  pagesizeTabloidPaper;
@@ -1500,93 +1553,80 @@ void style_page_layout_properties::xlsx_serialize(std::wostream & strm, oox::xls
 			}
 		}
 
-		odf_types::common_horizontal_margin_attlist		horizontal_margins	= attlist_.common_horizontal_margin_attlist_;
-		odf_types::common_vertical_margin_attlist		vertical_margins	= attlist_.common_vertical_margin_attlist_;
-		
-		if (horizontal_margins.fo_margin_left_	|| horizontal_margins.fo_margin_right_	||
-			vertical_margins.fo_margin_top_		|| vertical_margins.fo_margin_bottom_ )
+		// LibreOffice prints with a 2 cm margin on each side the page layout leaves out, and puts the
+		// header and footer between that margin and the cells. Without pageMargins the editor takes
+		// Excel's narrower defaults and prints more rows and columns on each page.
+		const double default_margin = 0.7875; // 2 cm in inches
+		auto margin = [default_margin](const _CP_OPT(odf_types::length_or_percent)& value)
 		{
-			_CP_OPT(double)  header, footer, top, bottom;
+			if (value && value->get_type() == odf_types::length_or_percent::Length)
+				return value->get_length().get_value_unit(odf_types::length::inch);
+			return default_margin;
+		};
 
-			header	= Context.get_table_context().get_header_page();
-			footer = Context.get_table_context().get_footer_page();
+		const odf_types::common_horizontal_margin_attlist& horizontal_margins = attlist_.common_horizontal_margin_attlist_;
+		const odf_types::common_vertical_margin_attlist& vertical_margins = attlist_.common_vertical_margin_attlist_;
 
-			if (vertical_margins.fo_margin_bottom_ && vertical_margins.fo_margin_bottom_->get_type() == odf_types::length_or_percent::Length)
-			{
-				bottom = vertical_margins.fo_margin_bottom_->get_length().get_value_unit(odf_types::length::inch);
-			}
-			if (vertical_margins.fo_margin_top_ && vertical_margins.fo_margin_top_->get_type() == odf_types::length_or_percent::Length)
-			{
-				top = vertical_margins.fo_margin_top_->get_length().get_value_unit(odf_types::length::inch);
-			}
-			
-			CP_XML_NODE(L"pageMargins")
-			{
-				if (horizontal_margins.fo_margin_left_ && horizontal_margins.fo_margin_left_->get_type() == odf_types::length_or_percent::Length)
-					CP_XML_ATTR(L"left"		, horizontal_margins.fo_margin_left_->get_length().get_value_unit(odf_types::length::inch));
-				else CP_XML_ATTR(L"left", 0.7875);
-				
-				if (horizontal_margins.fo_margin_right_ && horizontal_margins.fo_margin_right_->get_type() == odf_types::length_or_percent::Length)
-					CP_XML_ATTR(L"right"	, horizontal_margins.fo_margin_right_->get_length().get_value_unit(odf_types::length::inch));
-				else CP_XML_ATTR(L"right", 0.7875);
-				
-				if (top)
-				{
-					CP_XML_ATTR(L"top", *top + header.get_value_or(0));
-				}
-				else CP_XML_ATTR(L"top", 1.025);
+		const double top = margin(vertical_margins.fo_margin_top_);
+		const double bottom = margin(vertical_margins.fo_margin_bottom_);
+		const _CP_OPT(double) header = Context.get_table_context().get_header_page();
+		const _CP_OPT(double) footer = Context.get_table_context().get_footer_page();
 
-				if (bottom)
-				{
-					CP_XML_ATTR(L"bottom", *bottom + footer.get_value_or(0));
-				}
-				else CP_XML_ATTR(L"bottom", 1.025);
-				
-				if (header)
-				{
-					double v = top ? *top : *header;
-					if (v < 0) v = 0.7875;
-					CP_XML_ATTR(L"header", v); 
-				}
-				else CP_XML_ATTR(L"header", 0.7875);
-
-				if (footer)
-				{
-					double v = bottom ? *bottom : *footer;
-					if (v < 0) v = 0.7875;
-
-					CP_XML_ATTR(L"footer", v);
-				}
-				else CP_XML_ATTR(L"footer", 0.7875);
-			}
+		CP_XML_NODE(L"pageMargins")
+		{
+			CP_XML_ATTR(L"left", margin(horizontal_margins.fo_margin_left_));
+			CP_XML_ATTR(L"right", margin(horizontal_margins.fo_margin_right_));
+			CP_XML_ATTR(L"top", top + header.get_value_or(0));
+			CP_XML_ATTR(L"bottom", bottom + footer.get_value_or(0));
+			CP_XML_ATTR(L"header", header && top >= 0 ? top : default_margin);
+			CP_XML_ATTR(L"footer", footer && bottom >= 0 ? bottom : default_margin);
 		}
-		if (attlist_.fo_page_width_ || attlist_.fo_page_height_ || attlist_.style_print_orientation_ || 
-			attlist_.style_scale_to_ || attlist_.loext_scale_to_X_ || attlist_.loext_scale_to_Y_ || 
+		unsigned int fit_width = 0, fit_height = 0;
+		const bool fit_to_pages = attlist_.get_fit_to_pages(fit_width, fit_height);
+		// ODF prints top to bottom by default, like XLSX (downThenOver)
+		const bool across_first = attlist_.style_print_page_order_ &&
+			attlist_.style_print_page_order_->get_type() == odf_types::direction::Ltr;
+
+		// LibreOffice prints a sheet on a page of fo:page-width x fo:page-height (its default page when
+		// they are missing); style:print-orientation does not turn that page. In XLSX the paper is
+		// given upright and the orientation turns it, so a page wider than high is written as its
+		// upright paper size plus orientation="landscape".
+		// Older versions of this converter wrote landscape sheets as an upright page plus
+		// style:print-orientation="landscape", so a page with a size that carries the flag stays
+		// landscape too. Without a size the flag still turns nothing.
+		double h = 0, w = 0;
+		if (attlist_.fo_page_height_)
+		{
+			h = attlist_.fo_page_height_->get_value_unit(length::mm);
+		}
+		if (attlist_.fo_page_width_)
+		{
+			w = attlist_.fo_page_width_->get_value_unit(length::mm);
+		}
+		const bool has_size = h > 0 && w > 0;
+		const bool landscape_flag = attlist_.style_print_orientation_ &&
+			*attlist_.style_print_orientation_ == L"landscape";
+		const bool landscape = has_size && (w > h || landscape_flag);
+
+		if (has_size || attlist_.style_scale_to_ || fit_to_pages || across_first ||
 			attlist_.common_page_number_attlist_.style_first_page_number_)
 		{
 			CP_XML_NODE(L"pageSetup")
 			{
-				double h = 0, w = 0;
-				if (attlist_.fo_page_height_)
+				if (has_size)
 				{
-					h = attlist_.fo_page_height_->get_value_unit(length::mm);
-				}		
-				if (attlist_.fo_page_width_)
-				{
-					w =  attlist_.fo_page_width_->get_value_unit(length::mm);
-				}
-
-				if (h > 0 && w > 0)
-				{
-					int paperSize = DetectPageSize(w, h);
+					// The paper upright: the shorter side is its width.
+					const double paper_width = w < h ? w : h;
+					const double paper_height = w < h ? h : w;
+					int paperSize = DetectPageSize(paper_width, paper_height);
 					if (0 < paperSize)
 					{
 						CP_XML_ATTR(L"paperSize", paperSize);
 					}
 					else
 					{
-						CP_XML_ATTR(L"paperHeight", (int)h);
-						CP_XML_ATTR(L"paperWidth", (int)w);
+						CP_XML_ATTR(L"paperHeight", (int)paper_height);
+						CP_XML_ATTR(L"paperWidth", (int)paper_width);
 						CP_XML_ATTR(L"paperUnits", L"mm");
 					}
 				}
@@ -1595,22 +1635,25 @@ void style_page_layout_properties::xlsx_serialize(std::wostream & strm, oox::xls
 				{
 					CP_XML_ATTR(L"scale", (int)attlist_.style_scale_to_->get_value());
 				}		
-				if (attlist_.loext_scale_to_X_)
+				if (fit_to_pages)
 				{
-					CP_XML_ATTR(L"fitToWidth", *attlist_.loext_scale_to_X_);
+					CP_XML_ATTR(L"fitToWidth", fit_width);
 				}
 				if (attlist_.common_page_number_attlist_.style_first_page_number_)
 				{
 					CP_XML_ATTR(L"firstPageNumber", *attlist_.common_page_number_attlist_.style_first_page_number_);
 				}	
-				if (attlist_.loext_scale_to_Y_)
+				if (fit_to_pages)
 				{
-					CP_XML_ATTR(L"fitToHeight", *attlist_.loext_scale_to_Y_);
+					CP_XML_ATTR(L"fitToHeight", fit_height);
 				}
-				if (attlist_.style_print_orientation_)
+				if (across_first)
 				{
-					CP_XML_ATTR(L"orientation", *attlist_.style_print_orientation_);
+					CP_XML_ATTR(L"pageOrder", L"overThenDown");
 				}
+				// Always written: Editor.bin -> XLSX writes a pageSetup only when it has a paper size or an
+				// orientation, so a sheet with a scale but no page size would lose its scale on the way.
+				CP_XML_ATTR(L"orientation", landscape ? L"landscape" : L"portrait");
 				if (attlist_.common_page_number_attlist_.style_first_page_number_)
 				{
 					CP_XML_ATTR(L"useFirstPageNumber", 1);
@@ -1655,8 +1698,11 @@ void style_page_layout_properties::docx_serialize(std::wostream & strm, oox::doc
 				// A page style switch (paragraph with style:master-page-name) starts a new page: the section it opens
 				// is a "next page" one. Sections opened any other way (text:section, soft page breaks) stay continuous
 				// (bug 76397: a text:section must not be treated like a page properties change).
-				if (Context.get_section_page_break() && false == Context.process_headers_footers_)
+				if ((Context.get_section_page_break() && false == Context.process_headers_footers_)
+					|| (change_page_layout && Context.get_page_break()) // check bug 76397
+					|| Context.endnote_page_section_)
 				{
+					Context.endnote_page_section_ = false;
 					CP_XML_ATTR(L"w:val", L"nextPage");
 				}
 				else			
@@ -2093,15 +2139,100 @@ std::wostream & header_footer_impl::text_to_stream(std::wostream & _Wostream, bo
     return _Wostream;
 }
 
+namespace
+{
+	// The paragraph of a header/footer that is next to the page body: the last block of a header, the first block
+	// of a footer. NULL when that block is not a paragraph (a table, a list, a section).
+	const text::paragraph_attrs* edge_paragraph(const office_element_ptr_array & content, bool last)
+	{
+		for (size_t n = 0; n < content.size(); n++)
+		{
+			office_element* elm = content[last ? content.size() - 1 - n : n].get();
+			if (!elm) continue;
+
+			// office_element is a virtual base: no static_cast
+			switch (elm->get_type())
+			{
+			case typeTextP:
+			{
+				const text::p* para = dynamic_cast<const text::p*>(elm);
+				return para ? &para->paragraph_.attrs_ : NULL;
+			}
+			case typeTextH:
+			{
+				const text::h* heading = dynamic_cast<const text::h*>(elm);
+				return heading ? &heading->paragraph_.attrs_ : NULL;
+			}
+			// declarations take no room
+			case typeTextVariableDecls:
+			case typeTextSequenceDecls:
+			case typeTextUserFieldDecls:
+				continue;
+			default:
+				return NULL;
+			}
+		}
+		return NULL;
+	}
+}
 void header_footer_impl::docx_convert(oox::docx_conversion_context & Context)
 {
 	if (tracked_changes_)
 		tracked_changes_->docx_convert(Context);
 
+	// A header keeps fo:margin-bottom of its style free below its content, a footer fo:margin-top above it.
+	// Not when the distance is dynamic (it is given up as the content grows) or the height is fixed (svg:height
+	// includes the distance): there w:pgMar already describes the layout.
+	oox::header_footer_context::edge_spacing edge;
+	// not get_type(): it is typeStyleHeaderFooter for all six kinds
+	edge.header = dynamic_cast<const style_header*>(this) || dynamic_cast<const style_header_first*>(this) ||
+		dynamic_cast<const style_header_left*>(this);
+
+	const page_layout_instance* layout =
+		Context.root()->odf_context().pageLayoutContainer().page_layout_by_name(Context.get_page_properties());
+	const style_page_layout* page_layout = layout ? layout->style_page_layout_ : NULL;
+	const style_header_footer_properties* props = NULL;
+	if (page_layout && edge.header)
+	{
+		const style_header_style* style = dynamic_cast<style_header_style*>(page_layout->style_header_style_.get());
+		if (style) props = dynamic_cast<style_header_footer_properties*>(style->style_header_footer_properties_.get());
+	}
+	else if (page_layout)
+	{
+		const style_footer_style* style = dynamic_cast<style_footer_style*>(page_layout->style_footer_style_.get());
+		if (style) props = dynamic_cast<style_header_footer_properties*>(style->style_header_footer_properties_.get());
+	}
+	if (props)
+	{
+		const style_header_footer_properties_attlist & attr = props->style_header_footer_properties_attlist_;
+
+		_CP_OPT(length_or_percent) distance = edge.header ? attr.common_vertical_margin_attlist_.fo_margin_bottom_
+														 : attr.common_vertical_margin_attlist_.fo_margin_top_;
+		if (!distance) distance = attr.common_margin_attlist_.fo_margin_;
+
+		const bool fixed_height = attr.svg_height_ && !attr.fo_min_height_;
+		const bool dynamic = attr.style_dynamic_spacing_.get_value_or(false);
+
+		if (distance && distance->get_type() == length_or_percent::Length && !fixed_height && !dynamic)
+		{
+			edge.pt = distance->get_length().get_value_unit(length::pt);
+			if (edge.pt > 0)
+				edge.paragraph = edge_paragraph(content_, edge.header);
+
+			// A footer keeps the top margin of its first paragraph. A header drops the bottom margin of its last
+			// one, unless the document has the compatibility setting that LibreOffice sets for Word documents.
+			const _CP_OPT(std::wstring) below_last =
+				Context.root()->odf_context().Settings().find_by_name(L"HeaderSpacingBelowLastPara");
+			edge.add_own = !edge.header || (below_last && *below_last == L"true");
+		}
+	}
+	Context.get_header_footer_context().set_edge_spacing(edge);
+
     for (size_t i = 0; i < content_.size(); i++)
     {
 		content_[i]->docx_convert(Context);
     }
+	Context.get_header_footer_context().reset_edge_spacing();
 }
 void header_footer_impl::xlsx_serialize(std::wostream & _Wostream, oox::xlsx_conversion_context & Context)
 {
@@ -2125,13 +2256,13 @@ void header_footer_impl::xlsx_serialize(std::wostream & _Wostream, oox::xlsx_con
 				}
 				else
 				{
-					CP_SERIALIZE_TEXT(content_[i], true);
+					text::xlsx_serialize_header_footer_text(_Wostream, p->paragraph_.content_[j]);
 				}
 			}
 		}
 		else
 		{
-			CP_SERIALIZE_TEXT(content_[i], true);
+			text::xlsx_serialize_header_footer_text(_Wostream, content_[i]);
 		}
 	}
 }

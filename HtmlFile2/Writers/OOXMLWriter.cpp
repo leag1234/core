@@ -1,3 +1,43 @@
+/*
+ * Copyright (C) Ascensio System SIA, 2009-2026
+ *
+ * This program is a free software product. You can redistribute it and/or
+ * modify it under the terms of the GNU Affero General Public License (AGPL)
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
+ *
+ * This program is distributed WITHOUT ANY WARRANTY; without even the implied
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
+ * Section 5 of the GNU AGPL version 3.
+ *
+ * No trademark rights are granted under this License.
+ *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
 #include "OOXMLWriter.h"
 
 #include <cwctype>
@@ -934,8 +974,6 @@ bool COOXMLWriter::WriteText(std::wstring wsText, const std::vector<NSCSS::CNode
 
 	WritePPr(arSelectors);
 
-	std::wstring wsCrossId;
-
 	if (!wsHeaderId.empty())
 		WriteEmptyBookmark(wsHeaderId);
 
@@ -1343,7 +1381,7 @@ NSFonts::IApplicationFonts* COOXMLWriter::GetFonts()
 	{
 		m_pFonts = NSFonts::NSApplication::Create();
 
-		if (NULL != m_pFonts)
+		if (nullptr != m_pFonts)
 			m_pFonts->Initialize();
 	}
 
@@ -1441,14 +1479,6 @@ std::wstring StandardizeHeaderId(const std::wstring& wsHeader)
 			inWhitespaceSequence = false;
 		}
 		// All other characters (punctuation marks) are skipped
-		// But if it's a Unicode letter, we can process it
-		else if (std::iswalpha(lowerC))
-		{
-			// For Unicode characters that are letters
-			result.push_back(lowerC);
-			prevWasHyphen = false;
-			inWhitespaceSequence = false;
-		}
 		// Ignore the remaining characters
 	}
 
@@ -1536,6 +1566,7 @@ inline UINT GetFontSizeByLevel(UINT unLevel)
 		case 5: return 36;
 		case 6: return 48;
 		case 7: return 72;
+		default: break;
 	}
 	return 24;
 }

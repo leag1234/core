@@ -1,4 +1,9 @@
 ﻿/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
+ */
+
+/*
  * File:	ximapng.h
  * Purpose:	PNG Image Class Loader and Writer
  */
@@ -22,12 +27,7 @@
 #if CXIMAGE_SUPPORT_PNG
 
 extern "C" {
-#ifdef _LINUX
- #undef _DLL
  #include <png.h>
-#else
- #include "../png/png.h"
-#endif
 }
 
 class CxImagePNG: public CxImage
@@ -81,7 +81,7 @@ protected:
 	static void PNGAPI user_error_fn(png_structp png_ptr,png_const_charp error_msg)
 	{
 		strncpy((char*)png_get_error_ptr(png_ptr),error_msg,255);
-		longjmp(png_jmpbuf(png_ptr), 1);
+		png_longjmp(png_ptr, 1);
 	}
 };
 

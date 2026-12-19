@@ -11,8 +11,12 @@ set(CORE_ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}/../../..")
 include(${CORE_ROOT_DIR}/common.cmake)
 
 # test_odf.pro builds only test.cpp + common.cpp (the entrance/motion/audio/
-# interactions modules are commented out) and converts an .odp fixture via
-# ConvertODF2OOXml() + COfficeFileFormatChecker.
+# interactions modules are commented out there) and converts an .odp fixture via
+# ConvertODF2OOXml() + COfficeFileFormatChecker. The CMake target also builds the
+# animation modules: they convert their fixtures in both directions and inspect
+# the converters' animation trees (pptx_animation_context, odf_writer anim_*),
+# which only the static format libraries linked below expose. columns.cpp is
+# left out: its fixture (columns.pptx) was never committed.
 #
 # ConvertODF2OOXml() lives in OdfFormatLib, whose ODF->OOXML writer references
 # the whole OOXML/MS format-library set (XmlUtils, SimpleTypes, OOX/PPTX/XLS/XLSB
@@ -41,8 +45,147 @@ set(_test_odf_run_dir "${CMAKE_CURRENT_BINARY_DIR}/run")
 add_core_gtest(
     NAME    test_odf
     SOURCES test.cpp
+            odt2docx_outline_num_format.cpp
             common.cpp
             number_styles.cpp
+            conversion_helpers.cpp
+            docx2odt_content_controls.cpp
+            docx2odt_document_comment.cpp
+            docx2odt_contextual_spacing.cpp
+            docx2odt_header_drawing_anchor.cpp
+            xlsx2ods_date_cells.cpp
+            xlsx2ods_currency_literal_bracket.cpp
+            xlsx2ods_inline_strings.cpp
+            xlsx2ods_print_area.cpp
+            xlsx2ods_shared_formulas.cpp
+            docx2odt_outline_level.cpp
+            docx2odt_numid_zero.cpp
+            xlsx2ods_header_footer.cpp
+            odt2docx_fields.cpp
+            chart_series_name.cpp
+            xlsx2ods_sheet_background.cpp
+            xlsx2ods_system_colours.cpp
+            docx2odt_style_parent_cycle.cpp
+            docx2odt_missing_parts.cpp
+            xlsx2ods_header_footer_codes.cpp
+            docx2odt_deletion_paragraphs.cpp
+            xlsx2ods_page_setup.cpp
+            docx2odt_page_background.cpp
+            docx2odt_section_footers.cpp
+            docx2odt_continuous_sections.cpp
+            docx2odt_add_para_table_spacing.cpp
+            docx2odt_section_header_and_footer.cpp
+            math_bar.cpp
+            docx2odt_list_label_followed_by.cpp
+            chart_title.cpp
+            odt2docx_underline.cpp
+            odt2docx_keep_next.cpp
+            odt2docx_comments.cpp
+            odt2docx_page_style_after_table.cpp
+            odt2docx_contextual_spacing.cpp
+            odt2docx_header_footer_spacing.cpp
+            ods2xlsx_percentage_text.cpp
+            odt2docx_first_page_style_in_list.cpp
+            ods2xlsx_cell_style_precedence.cpp
+            ods2xlsx_cell_type_number_format.cpp
+            odt2docx_links.cpp
+            odt2docx_list_indent.cpp
+            odp2pptx_line_height.cpp
+            xlsx2ods_row_optimal_height.cpp
+            odt2docx_header_footer_not_inherited.cpp
+            odp2pptx_transition_without_subtype.cpp
+            odt2docx_default_tab_stop.cpp
+            odt2docx_add_para_table_spacing.cpp
+            show_redline_changes.cpp
+            ods2xlsx_cell_text_fields.cpp
+            enhanced_path_quadratic_bezier.cpp
+            pptx2odp_bullet_size.cpp
+            pptx2odp_gradient_fill.cpp
+            xlsx2ods_page_margins.cpp
+            chart_vary_colors.cpp
+            odt2docx_first_body_element.cpp
+            odt2docx_master_page_break.cpp
+            odt2docx_page_background_tile.cpp
+            odt2docx_meta_template.cpp
+            xlsx2ods_row_padding.cpp
+            xlsx2ods_time_style_builtin_minutes_seconds.cpp
+            xlsx2ods_date_style_month_first.cpp
+            xlsx2ods_date_style_single_field.cpp
+            xlsx2ods_date_style_text_quotes.cpp
+            chart_subtitle.cpp
+            xlsx2ods_empty_cells.cpp
+            odf_text_meta.cpp
+            math_property_values.cpp
+            pptx2odp_table_styles.cpp
+            pptx2odp_master_layout_ids.cpp
+            docx2odt_header_footer_margins.cpp
+            entrance.cpp
+            ooxml2odf_custom_props.cpp
+            odf2ooxml_doc_props.cpp
+            ooxml2odf_doc_props.cpp
+            motion.cpp
+            audio.cpp
+            interactions.cpp
+            xlsx2ods_table_print_titles.cpp
+            odt2docx_page_background_transparent.cpp
+            ods2xlsx_trailing_cell_style.cpp
+            ods2xlsx_print_area_names.cpp
+            ods2xlsx_rows_after_empty_run.cpp
+            ods2xlsx_header_footer_ampersand.cpp
+            ods2xlsx_fit_to_page.cpp
+            ods2xlsx_page_order.cpp
+            ods2xlsx_tab_color.cpp
+            ods2xlsx_page_margins.cpp
+            odt2docx_heading_spaces.cpp
+            odt2docx_caption_label.cpp
+            odf2ooxml_white_space.cpp
+            docx2odt_white_space.cpp
+            ods2xlsx_hidden_header_footer.cpp
+            ods2xlsx_default_master_page.cpp
+            odp2pptx_background_objects_visible.cpp
+            ods2xlsx_page_setup_size.cpp
+            ods2xlsx_font_size_column_width.cpp
+            ods2xlsx_database_range.cpp
+            docx2odt_list_number_suffix.cpp
+            odt2docx_section_columns.cpp
+            odt2docx_symbol_bullets.cpp
+            odt2docx_chapter_field.cpp
+            odt2docx_database_display.cpp
+            odt2docx_note_body_whitespace.cpp
+            xlsx2ods_default_cell_style.cpp
+            ods2xlsx_default_cell_style_font.cpp
+            ods2xlsx_fill_character.cpp
+            ods2xlsx_cell_ruby.cpp
+            ods_formula_function_names.cpp
+            ods2xlsx_optimal_row_height.cpp
+            odf_font_family.cpp
+            odp2pptx_rotation.cpp
+            docx2odt_line_break_after_text.cpp
+            odt2docx_character_style_based_on.cpp
+            odt2docx_ruby.cpp
+            docx2odt_style_based_on.cpp
+            odf_bitmap_fill_size.cpp
+            xlsx2ods_fit_to_pages.cpp
+            ods2xlsx_styles_auto_data_style.cpp
+            ods2xlsx_text_style_map.cpp
+            ods2xlsx_style_map_condition_blanks.cpp
+            odt2docx_tracked_deleted_table.cpp
+            pptx2odp_master_name.cpp
+            xlsx2ods_chart_many_series.cpp
+            docx2odt_endnote_page.cpp
+            odt2docx_endnote_page.cpp
+            docx2odt_table_first_cell_page_break.cpp
+            docx2odt_run_position.cpp
+            odf2ooxml_style_parent_cycle.cpp
+            xlsx2ods_pivot_tables.cpp
+            xlsx2ods_column_width.cpp
+            odt2docx_page_background_first_style.cpp
+            ods2xlsx_print_area_duplicates.cpp
+            ods2xlsx_scoped_named_ranges.cpp
+            odt2docx_embedded_text_object.cpp
+            xlsx2ods_time_style_am_pm.cpp
+            odt2docx_svm_image.cpp
+            odt2docx_svm_relative_map_mode.cpp
             ${CORE_ROOT_DIR}/Common/OfficeFileFormatChecker2.cpp
     WORKING_DIRECTORY "${_test_odf_run_dir}"
 )
@@ -50,8 +193,16 @@ add_core_gtest(
 # The OOXML/MS format static libraries reference one another, so wrap them in a
 # linker group; the remaining converter libraries are shared and linked after.
 # This mirrors the static + dynamic lib lists of target_link_libraries(x2tlib).
+# Apple's ld has no groups; it resolves across static libraries anyway.
+if(APPLE)
+    set(_test_odf_group_begin "")
+    set(_test_odf_group_end "")
+else()
+    set(_test_odf_group_begin "-Wl,--start-group")
+    set(_test_odf_group_end "-Wl,--end-group")
+endif()
 target_link_libraries(test_odf PRIVATE
-    -Wl,--start-group
+    ${_test_odf_group_begin}
     OdfFormatLib
     DocFormatLib
     PptFormatLib
@@ -65,7 +216,7 @@ target_link_libraries(test_odf PRIVATE
     VbaFormatLib
     CompoundFileLib
     CryptoPPLib
-    -Wl,--end-group
+    ${_test_odf_group_end}
     graphics
     kernel
     UnicodeConverter
@@ -97,6 +248,9 @@ target_include_directories(test_odf PRIVATE
     "${CORE_ROOT_DIR}"
     "${CORE_ROOT_DIR}/X2tConverter/src"
     "${CORE_ROOT_DIR}/OdfFile/Common"
+    # The animation modules include the converters' headers as
+    # "Reader/..." and "Writer/...".
+    "${CORE_ROOT_DIR}/OdfFile"
 )
 
 add_custom_command(TARGET test_odf POST_BUILD

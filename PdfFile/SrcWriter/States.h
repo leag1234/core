@@ -1,26 +1,41 @@
 /*
- * (c) Copyright Ascensio System SIA 2010-2023
+ * Copyright (C) Ascensio System SIA, 2009-2026
  *
  * This program is a free software product. You can redistribute it and/or
  * modify it under the terms of the GNU Affero General Public License (AGPL)
- * version 3 as published by the Free Software Foundation. In accordance with
- * Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect
- * that Ascensio System SIA expressly excludes the warranty of non-infringement
- * of any third-party rights.
+ * version 3 as published by the Free Software Foundation, together with the
+ * additional terms provided in the LICENSE file.
  *
  * This program is distributed WITHOUT ANY WARRANTY; without even the implied
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR  PURPOSE. For
- * details, see the GNU AGPL at: http://www.gnu.org/licenses/agpl-3.0.html
+ * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. For
+ * details, see the GNU AGPL at: https://www.gnu.org/licenses/agpl-3.0.html
  *
- * The  interactive user interfaces in modified source and object code versions
- * of the Program must display Appropriate Legal Notices, as required under
+ * You can contact Ascensio System SIA by email at info@onlyoffice.com
+ * or by postal mail at 20A-6 Ernesta Birznieka-Upisha Street, Riga,
+ * LV-1050, Latvia, European Union.
+ *
+ * The interactive user interfaces in modified versions of the Program
+ * are required to display Appropriate Legal Notices in accordance with
  * Section 5 of the GNU AGPL version 3.
  *
- * All the Product's GUI elements, including illustrations and icon sets, as
- * well as technical writing content are licensed under the terms of the
- * Creative Commons Attribution-ShareAlike 4.0 International. See the License
- * terms at http://creativecommons.org/licenses/by-sa/4.0/legalcode
+ * No trademark rights are granted under this License.
  *
+ * All non-code elements of the Product, including illustrations,
+ * icon sets, and technical writing content, are licensed under the
+ * Creative Commons Attribution-ShareAlike 4.0 International License:
+ * https://creativecommons.org/licenses/by-sa/4.0/legalcode
+ *
+ * This license applies only to such non-code elements and does not
+ * modify or replace the licensing terms applicable to the Program's
+ * source code, which remains licensed under the GNU Affero General
+ * Public License v3.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * SPDX-FileCopyrightText: Euro-Office contributors
+ * Modified by Euro-Office contributors, see MODIFICATIONS.txt
  */
 #ifndef _PDF_WRITER_SRC_STATE_H
 #define _PDF_WRITER_SRC_STATE_H
@@ -67,7 +82,7 @@ public:
         m_nLen        = nLen;
         m_dX          = dX;
         m_dY          = dY;
-        m_pFont       = NULL;
+        m_pFont       = nullptr;
         m_dSize       = -1;
 		m_nType       = PdfWriter::EFontType::fontUnknownType;
         m_lColor      = 0;
@@ -319,7 +334,7 @@ public:
 
     CPenState()
     {
-        m_pDashPattern = NULL;
+        m_pDashPattern = nullptr;
         Reset();
     }
     ~CPenState()
@@ -416,7 +431,7 @@ public:
         if (m_pDashPattern)
         {
             delete[] m_pDashPattern;
-            m_pDashPattern = NULL;
+            m_pDashPattern = nullptr;
         }
 
         m_lDashPatternSize = 0;
@@ -424,7 +439,7 @@ public:
         if (!pPattern || !lSize)
         {
             m_lDashPatternSize = 0;
-            m_pDashPattern     = NULL;
+            m_pDashPattern     = nullptr;
         }
         else
         {
@@ -520,7 +535,7 @@ public:
 
         m_nDashStyle       = Aggplus::DashStyleSolid;
         m_lDashPatternSize = 0;
-        m_pDashPattern     = NULL;
+        m_pDashPattern     = nullptr;
 		m_dDashOffset      = 0;
 
 		m_nColor2Size = 0;
@@ -625,8 +640,8 @@ public:
 public:
     CBrushState()
     {
-        m_pShadingColors      = NULL;
-        m_pShadingPoints      = NULL;
+        m_pShadingColors      = nullptr;
+        m_pShadingPoints      = nullptr;
         m_lShadingPointsCount = 0;
         Reset();
     }
@@ -724,13 +739,13 @@ public:
         if (m_pShadingColors)
         {
             delete[] m_pShadingColors;
-            m_pShadingColors = NULL;
+            m_pShadingColors = nullptr;
         }
 
         if (m_pShadingPoints)
         {
             delete[] m_pShadingPoints;
-            m_pShadingPoints = NULL;
+            m_pShadingPoints = nullptr;
         }
 
         if (!pColors || !pPoints || !lCount)
@@ -1659,7 +1674,7 @@ struct TDestinationInfo
 {
     TDestinationInfo(PdfWriter::CPage* page, const double& x, const double& y, const double& w, const double& h, const double& dx, const double& dy, const unsigned int& undpage)
     {
-		pDest      = NULL;
+		pDest      = nullptr;
         pPage      = page;
         dX         = x;
         dY         = y;
@@ -1672,7 +1687,7 @@ struct TDestinationInfo
 	TDestinationInfo(PdfWriter::CDestination* dest, const unsigned int& undpage)
 	{
 		pDest      = dest;
-		pPage      = NULL;
+		pPage      = nullptr;
 		unDestPage = undpage;
 	}
 
@@ -1691,8 +1706,8 @@ class CMultiLineTextManager
 public:
     CMultiLineTextManager()
     {
-        m_pCodes       = NULL;
-        m_pWidths      = NULL;
+        m_pCodes       = nullptr;
+        m_pWidths      = nullptr;
         m_unLen        = 0;
         m_ushSpaceCode = 0;
         m_unLineHeight = 0;
@@ -1712,8 +1727,8 @@ public:
     }
     void Clear()
     {
-        m_pCodes         = NULL;
-        m_pWidths        = NULL;
+        m_pCodes         = nullptr;
+        m_pWidths        = nullptr;
         m_unLen          = 0;
         m_ushSpaceCode   = 0;
         m_ushNewLineCode = 0;

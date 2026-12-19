@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-FileCopyrightText: Euro-Office contributors
+
 cmake_minimum_required(VERSION 3.10)
 
 project(IWorkFile)
@@ -420,11 +423,9 @@ if( NOT MSVC )
 endif()
 
 target_include_directories(IWorkFile PRIVATE
-    ${OFFICE_UTILS_ROOT_DIR}/src/zlib-1.2.11
+    ${ZLIBNG_INCLUDEDIR_ABS}
 
     ${CMAKE_CURRENT_SOURCE_DIR}
-
-    ${DESKTOP_EDITOR_ROOT}/xml/libxml2/include
 
     # apple.pri
     ${APPLE_INSTALL_DIR}
