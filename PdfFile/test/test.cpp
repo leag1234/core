@@ -1747,7 +1747,7 @@ namespace
 		double dWidthMM;
 		double dHeightMM;
 	};
-	const CffTestPage c_oA4 = { 210.0, 297.0 };
+	const CffTestPage c_oCffA4 = { 210.0, 297.0 };
 }
 
 
@@ -1775,7 +1775,7 @@ protected:
 
 	std::unique_ptr<CPdfFile> NewPdf()
 	{
-		std::unique_ptr<CPdfFile> pPdf(new CPdfFile(pApplicationFonts));
+		std::unique_ptr<CPdfFile> pPdf(new CPdfFile(m_pFonts));
 		const std::wstring wsTemp = Path(L"temp");
 		NSDirectory::CreateDirectory(wsTemp);
 		pPdf->SetTempDirectory(wsTemp);
@@ -1810,8 +1810,8 @@ protected:
 		std::unique_ptr<CPdfFile> pPdf = NewPdf();
 		pPdf->CreatePdf();
 		pPdf->NewPage();
-		pPdf->put_Width(c_oA4.dWidthMM);
-		pPdf->put_Height(c_oA4.dHeightMM);
+		pPdf->put_Width(c_oCffA4.dWidthMM);
+		pPdf->put_Height(c_oCffA4.dHeightMM);
 		pPdf->put_FontPath(wsFont);
 		pPdf->put_FontSize(12);
 		for (unsigned int nGid = 1; nGid <= nDrawnGlyphs; ++nGid)
@@ -2412,8 +2412,8 @@ TEST_F(CPdfCffFontTest, Cff2FontWithoutGlyphs)
 		std::unique_ptr<CPdfFile> pPdf = NewPdf();
 		pPdf->CreatePdf();
 		pPdf->NewPage();
-		pPdf->put_Width(c_oA4.dWidthMM);
-		pPdf->put_Height(c_oA4.dHeightMM);
+		pPdf->put_Width(c_oCffA4.dWidthMM);
+		pPdf->put_Height(c_oCffA4.dHeightMM);
 		pPdf->put_FontPath(wsFont);
 		pPdf->put_FontSize(12);
 		pPdf->CommandDrawTextExCHAR(L'A', 1, 10, 10, 10, 10);
@@ -2455,8 +2455,8 @@ TEST_F(CPdfCffFontTest, TrueTypeFontWithMoreCodesThanItsCmapHolds)
 		std::unique_ptr<CPdfFile> pPdf = NewPdf();
 		pPdf->CreatePdf();
 		pPdf->NewPage();
-		pPdf->put_Width(c_oA4.dWidthMM);
-		pPdf->put_Height(c_oA4.dHeightMM);
+		pPdf->put_Width(c_oCffA4.dWidthMM);
+		pPdf->put_Height(c_oCffA4.dHeightMM);
 		pPdf->put_FontPath(wsFont);
 		pPdf->put_FontSize(12);
 		for (unsigned int nGid = 1; nGid < nCodes; ++nGid)
@@ -2503,8 +2503,8 @@ TEST_F(CPdfCffFontTest, TrueTypeFontWithEmptyTablesFirst)
 	std::unique_ptr<CPdfFile> pPdf = NewPdf();
 	pPdf->CreatePdf();
 	pPdf->NewPage();
-	pPdf->put_Width(c_oA4.dWidthMM);
-	pPdf->put_Height(c_oA4.dHeightMM);
+	pPdf->put_Width(c_oCffA4.dWidthMM);
+	pPdf->put_Height(c_oCffA4.dHeightMM);
 	pPdf->put_FontPath(wsFont);
 	pPdf->put_FontSize(12);
 	for (unsigned int nGid = 1; nGid < 4; ++nGid)
