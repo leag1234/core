@@ -49,6 +49,8 @@
 #include "../../DesktopEditor/xmlsec/src/include/CertificateCommon.h"
 #include "../PdfFile.h"
 #include "../PdfWriter.h"
+#include "pdf_reader.h"
+#include "../../DesktopEditor/graphics/MetafileToRenderer.h"
 #include "../../OfficeUtils/src/OfficeUtils.h"
 
 #include <algorithm>

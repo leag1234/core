@@ -43,6 +43,7 @@
 #include <vector>
 #include <list>
 #include <set>
+#include "./../../OOXML/Base/Rand.h"
 #include <climits>
 
 namespace PdfWriter
@@ -667,7 +668,7 @@ namespace PdfWriter
 		bool ReadFDSelect(unsigned short inFontIndex);
 		long long GetFDSelectPosition(unsigned short inFontIndex);
 		unsigned short GetGlyphSID(unsigned short inFontIndex, unsigned short inGlyphIndex);
-		bool PrepareForGlyphIntepretation(unsigned short inFontIndex, unsigned short inCharStringIndex);
+		bool PrepareForGlyphInterpretation(unsigned short inFontIndex, unsigned short inCharStringIndex);
 		FontDictInfo* GetGlyphFontDict(unsigned short inFontIndex, unsigned int inGlyphIndex);
 		CharString* GetGlyphCharString(unsigned short inFontIndex, unsigned short inCharStringIndex);
 		bool ReadCharString(long long inCharStringStart, long long inCharStringEnd, BYTE** outCharString);
