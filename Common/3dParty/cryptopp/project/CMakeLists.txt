@@ -412,6 +412,14 @@ target_link_libraries(CryptoPPLib PUBLIC
     Boost::date_time
 )
 
+if(EO_WASM_THREADS)
+    target_include_directories(CryptoPPLib PUBLIC ${OPENSSL_WASM_INSTALL_DIR_ABS}/include)
+    target_link_libraries(CryptoPPLib PUBLIC ${OPENSSL_WASM_LIBCRYPTO})
+else()
+    target_include_directories(CryptoPPLib PUBLIC ${OPENSSL_INSTALL_DIR_ABS}/include)
+    target_link_libraries(CryptoPPLib PUBLIC ${OPENSSL_LIBCRYPTO})
+endif()
+
 if(LINUX)
     target_compile_options(CryptoPPLib PRIVATE
         -UNDEBUG

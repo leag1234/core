@@ -29,8 +29,23 @@ std::wstring section_cols(const std::wstring& document, const std::wstring& name
     const size_t at = document.find(L">IN-" + name + L"<");
     if (at == std::wstring::npos)
         return L"";
-    const size_t begin = document.find(L"<w:cols ", at);
-    if (begin == std::wstring::npos || begin > document.find(L">IN-", at + 1))
+    const size_t paragraph = document.rfind(L"<w:p>", at);
+    const size_t sect = document.rfind(L"<w:sectPr>", at);
+    size_t begin = std::wstring::npos, limit = std::wstring::npos;
+    if (paragraph != std::wstring::npos && sect != std::wstring::npos && sect > paragraph && sect < at)
+    {// A paragraph-ending section is in w:pPr, before the paragraph's runs.
+        const size_t sect_end = document.find(L"</w:sectPr>", sect);
+        begin = document.find(L"<w:cols ", sect);
+        limit = sect_end;
+    }
+    else
+    {// The document-final section follows the last paragraph.
+        begin = document.find(L"<w:cols ", at);
+        limit = document.find(L">IN-", at + 1);
+        if (limit == std::wstring::npos)
+            limit = document.size();
+    }
+    if (begin == std::wstring::npos || limit == std::wstring::npos || begin > limit)
         return L"";
     const size_t tag_end = document.find(L">", begin);
     if (tag_end == std::wstring::npos)

@@ -155,11 +155,16 @@ FROM core-base AS core
     # objects from the old Rocky 9 base would leak glibc 2.34 symbols in.
     ARG CORE_CCACHE
     ARG TARGETARCH
+    # ElixirOffice: build every third-party library from its pinned source.
+    # The remote cache (Euro-Office eo-build-assets) is keyed by library name and
+    # recipe number, not by source pin, so it can hand back an older build.
+    ARG REMOTE_CACHE_TYPE=none
     RUN --mount=type=cache,target=/build-cache,id=core-build-el8-${TARGETARCH} \
         --mount=type=cache,target=/nuget-cache,id=vcpkg-binary-cache \
         --mount=type=cache,target=/ccache,id=core-ccache \
         --mount=type=secret,id=remote_cache_s3_access_key \
         --mount=type=secret,id=remote_cache_s3_secret_key \
+        export REMOTE_CACHE_TYPE="${REMOTE_CACHE_TYPE}" && \
         export REMOTE_CACHE_S3_ACCESS_KEY="$(cat /run/secrets/remote_cache_s3_access_key 2>/dev/null)" && \
         export REMOTE_CACHE_S3_SECRET_KEY="$(cat /run/secrets/remote_cache_s3_secret_key 2>/dev/null)" && \
         export CCACHE_DIR=/ccache CCACHE_MAXSIZE=2G && \

@@ -44,6 +44,7 @@
 #include <list>
 #include <set>
 #include "./../../OOXML/Base/Rand.h"
+#include <climits>
 
 namespace PdfWriter
 {
@@ -162,7 +163,7 @@ namespace PdfWriter
 	typedef std::map<unsigned short, ByteList> UShortToByteList;
 	struct EncodingsInfo
 	{
-		EncodingsInfo() { mEncoding = nullptr; mEncodingsCount = 0; }
+		EncodingsInfo() { mEncodingStart = 0; mEncodingEnd = 0; mType = eEncodingStandard; mEncoding = nullptr; mEncodingsCount = 0; }
 
 		long long mEncodingStart;
 		long long mEncodingEnd;
@@ -562,17 +563,19 @@ namespace PdfWriter
 		{
 			TopDictInfo()
 			{
-				mFDArray = nullptr;
-				mFDSelect = nullptr;
-				mCharSet = nullptr;
-				mEncoding = nullptr;
+				mFDArray = NULL;
+				mFDArrayCount = 0;
+				mFDSelect = NULL;
+				mCharSet = NULL;
+				mEncoding = NULL;
 			}
 
 			UShortToDictOperandListMap mTopDict;
 			CharSetInfo* mCharSet;
 			EncodingsInfo* mEncoding;
 			FontDictInfo* mFDArray;
-			FontDictInfo** mFDSelect; // size is like glyphsize. each cell references the relevant FontDict
+			unsigned short mFDArrayCount;
+			FontDictInfo** mFDSelect; // size is like glyphsize. each cell references the relevant FontDict, or is nullptr
 		};
 		typedef std::vector<EncodingsInfo*> EncodingsInfoVector;
 		struct StringLess
@@ -631,6 +634,7 @@ namespace PdfWriter
 		bool ReadDictOperand(BYTE inFirstByte, DictOperand& outOperand);
 
 		bool ReadHeader();
+		bool CanRead(unsigned long inBytesCount);
 		bool ReadIndexHeader(unsigned long** outOffsets, unsigned short& outItemsCount);
 		bool ReadNameIndex();
 		bool ReadTopDictIndex();
@@ -665,6 +669,7 @@ namespace PdfWriter
 		long long GetFDSelectPosition(unsigned short inFontIndex);
 		unsigned short GetGlyphSID(unsigned short inFontIndex, unsigned short inGlyphIndex);
 		bool PrepareForGlyphInterpretation(unsigned short inFontIndex, unsigned short inCharStringIndex);
+		FontDictInfo* GetGlyphFontDict(unsigned short inFontIndex, unsigned int inGlyphIndex);
 		CharString* GetGlyphCharString(unsigned short inFontIndex, unsigned short inCharStringIndex);
 		bool ReadCharString(long long inCharStringStart, long long inCharStringEnd, BYTE** outCharString);
 		CharString* GetLocalSubr(long inSubrIndex);
@@ -905,8 +910,15 @@ namespace PdfWriter
 	{
 		FreeData();
 
-		mCFFOffset = inCFFFile->Tell();
-		mPrimitivesReader = new CMemoryStream(inCFFFile->GetCurBuffer(), inCFFFile->Size() - inCFFFile->Tell());
+		// the CFF data starts inside the file and may be read up to the end of the file: FreeType,
+		// which draws the glyphs, does not limit it to the length of its table either
+		int cffPosition = inCFFFile->Tell();
+		if (cffPosition < 0 || (unsigned int)cffPosition >= inCFFFile->Size())
+			return false;
+		unsigned int cffLength = inCFFFile->Size() - (unsigned int)cffPosition;
+
+		mCFFOffset = cffPosition;
+		mPrimitivesReader = new CMemoryStream(inCFFFile->GetCurBuffer(), cffLength);
 		mPrimitivesReader->Seek(0, SeekSet);
 
 		bool status = ReadHeader();
@@ -966,23 +978,48 @@ namespace PdfWriter
 		mHeader.offSize = mPrimitivesReader->ReadUChar();
 		return true;
 	}
+	bool CCFFReader::CanRead(unsigned long inBytesCount)
+	{
+		int position = mPrimitivesReader->Tell();
+		if (position < 0 || (unsigned int)position > mPrimitivesReader->Size())
+			return false;
+		return (unsigned long)(mPrimitivesReader->Size() - (unsigned int)position) >= inBytesCount;
+	}
 	bool CCFFReader::ReadIndexHeader(unsigned long** outOffsets, unsigned short& outItemsCount)
 	{
+		*outOffsets = nullptr;
 		outItemsCount = mPrimitivesReader->ReadUShort();
 		if (0 == outItemsCount)
-		{
-			*outOffsets = nullptr;
 			return true;
+
+		// an index needs an offset size of 1 to 4 bytes and room for all its offsets
+		BYTE offSizeForIndex = mPrimitivesReader->ReadUChar();
+		if (offSizeForIndex < 1 || offSizeForIndex > 4 ||
+			!CanRead(((unsigned long)outItemsCount + 1) * offSizeForIndex))
+		{
+			outItemsCount = 0;
+			return false;
 		}
 
-		if (mPrimitivesReader->IsEof())
+		unsigned long* offsets = new unsigned long[outItemsCount + 1];
+		for (unsigned int i = 0; i <= outItemsCount; ++i)
+			offsets[i] = mPrimitivesReader->ReadOffset(offSizeForIndex);
+
+		// offsets start at 1 or later and never go down, and the data they describe ends inside the font
+		bool valid = (offsets[0] >= 1);
+		for (unsigned int i = 0; i < outItemsCount && valid; ++i)
+			valid = (offsets[i + 1] >= offsets[i]);
+		if (valid)
+			valid = CanRead(offsets[outItemsCount] - 1);
+
+		if (!valid)
+		{
+			delete[] offsets;
+			outItemsCount = 0;
 			return false;
-		BYTE offSizeForIndex = mPrimitivesReader->ReadUChar();
-		*outOffsets = new unsigned long[outItemsCount + 1];
+		}
 
-		for (unsigned int i = 0; i <= outItemsCount && !mPrimitivesReader->IsEof(); ++i)
-			(*outOffsets)[i] = mPrimitivesReader->ReadOffset(offSizeForIndex);
-
+		*outOffsets = offsets;
 		return true;
 	}
 	bool CCFFReader::ReadNameIndex()
@@ -1000,12 +1037,12 @@ namespace PdfWriter
 		BYTE* buffer;
 		for (unsigned int i = 0; i < mFontsCount; ++i)
 		{
-			unsigned int nLength = offsets[i + 1] - offsets[i];
+			unsigned int nLength = (unsigned int)(offsets[i + 1] - offsets[i]);
 			buffer = new BYTE[nLength];
 			mPrimitivesReader->Read(buffer, &nLength);
 			std::string aName((char*)buffer, nLength);
 			mName.push_back(aName);
-			if (buffer[0] != 0) // put in map only valid names
+			if (nLength > 0 && buffer[0] != 0) // put in map only valid names
 				mNameToIndex.insert(StringToUShort::value_type(aName, i));
 			delete[] buffer;
 		}
@@ -1023,13 +1060,27 @@ namespace PdfWriter
 		if (!status || !offsets)
 			return false;
 
-		if (offsets[0] != 1)
-			mPrimitivesReader->Seek(offsets[0] - 1, SeekCur);
+		// every font of the name index needs its top dict, and the font count sizes everything that follows
+		if (dictionariesCount < mFontsCount)
+		{
+			delete[] offsets;
+			return false;
+		}
+
+		int dataStart = mPrimitivesReader->Tell();
 
 		mTopDictIndex = new TopDictInfo[dictionariesCount];
 
-		for (unsigned int i = 0; i < dictionariesCount && status; ++i)
+		// only the top dicts of the fonts in the name index are read, as FreeType reads only the one of its font;
+		// each dict is read from where its offset points, and the data after the index starts where its last offset
+		// points, also when the last value of a dict runs past the dict's length
+		for (unsigned int i = 0; i < mFontsCount && status; ++i)
+		{
+			mPrimitivesReader->Seek(dataStart + (int)(offsets[i] - 1), SeekSet);
 			status = ReadDict(offsets[i + 1] - offsets[i], mTopDictIndex[i].mTopDict);
+		}
+		if (status)
+			mPrimitivesReader->Seek(dataStart + (int)(offsets[dictionariesCount] - 1), SeekSet);
 
 		delete[] offsets;
 		return status;
@@ -1045,13 +1096,19 @@ namespace PdfWriter
 
 		while (status && (mPrimitivesReader->Tell() - dictStartPosition < (long long)inReadAmount))
 		{
+			// a dict that runs past the end of the font data is broken; reading on would not move forward
+			if (mPrimitivesReader->IsEof())
+			{
+				status = false;
+				break;
+			}
 			aBuffer = mPrimitivesReader->ReadUChar();
 			if (IsDictOperator(aBuffer))
 			{ // operator
 				status = ReadDictOperator(aBuffer, anOperator);
 				if (!status)
 					break;
-				outDict.insert(UShortToDictOperandListMap::value_type(anOperator, operands));
+				outDict[anOperator] = operands; // a repeated key keeps its last value, as FreeType reads it
 				operands.clear();
 			}
 			else // operand
@@ -1088,22 +1145,23 @@ namespace PdfWriter
 		unsigned long i;
 		for (i = 0; i < mStringsCount && status; ++i)
 		{
-			unsigned int nLength = offsets[i + 1] - offsets[i];
-			mStrings[i] = new char[nLength + 1];
-			if (mPrimitivesReader->IsEof())
-			{
-				status = false;
-				break;
-			}
+			size_t nExpected = (size_t)(offsets[i + 1] - offsets[i]);
+			unsigned int nLength = (unsigned int)nExpected;
+			mStrings[i] = new char[nExpected + 1];
 			mPrimitivesReader->Read((BYTE*)mStrings[i], &nLength);
 			mStrings[i][nLength] = 0;
+			if (nLength != nExpected)
+				status = false;
 		}
 
-		// failure case, null all the rest of the strings for later delete to not perofrm errors
+		// failure case, null all the rest of the strings for later delete to not perofrm errors,
+		// and leave the string map empty: it must not hold a null string
 		if (!status)
 		{
 			for (; i < mStringsCount; ++i)
-				mStrings[i] = nullptr;
+				mStrings[i] = NULL;
+			delete[] offsets;
+			return false;
 		}
 
 		// now create the string to SID map
@@ -1187,7 +1245,7 @@ namespace PdfWriter
 	long CCFFReader::GetSingleIntegerValueFromDict(const UShortToDictOperandListMap& inDict, unsigned short inKey, long inDefault)
 	{
 		UShortToDictOperandListMap::const_iterator it = inDict.find(inKey);
-		if (it != inDict.end())
+		if (it != inDict.end() && !it->second.empty())
 			return it->second.front().IntegerValue;
 		return inDefault;
 	}
@@ -1210,8 +1268,8 @@ namespace PdfWriter
 		bool status = true;
 		UShortToDictOperandListMap::const_iterator it = inReferencingDict.find(scPrivate);
 
-		outPrivateDict->mLocalSubrs = nullptr;
-		if (it == inReferencingDict.end())
+		outPrivateDict->mLocalSubrs = NULL;
+		if (it == inReferencingDict.end() || it->second.empty())
 		{
 			outPrivateDict->mPrivateDictStart = 0;
 			outPrivateDict->mPrivateDictEnd   = 0;
@@ -1254,8 +1312,12 @@ namespace PdfWriter
 				charStrings->mCharStringsType = inCharStringType;
 				mPrimitivesReader->Seek(inPrivateDict->mPrivateDictStart + subrsPosition, SeekSet);
 				status = ReadSubrsFromIndex(charStrings->mCharStringsCount, &(charStrings->mCharStringsIndex));
-				if (status)
-					it = mLocalSubrs.insert(LongFilePositionTypeToCharStringsMap::value_type(inPrivateDict->mPrivateDictStart + subrsPosition, charStrings)).first;
+				if (!status)
+				{
+					delete charStrings;
+					return false;
+				}
+				it = mLocalSubrs.insert(LongFilePositionTypeToCharStringsMap::value_type(inPrivateDict->mPrivateDictStart + subrsPosition, charStrings)).first;
 			}
 			inPrivateDict->mLocalSubrs = it->second;
 		}
@@ -1271,6 +1333,12 @@ namespace PdfWriter
 		for (unsigned int i = 0; i < mFontsCount && status; ++i)
 		{
 			long long charsetPosition = GetCharsetPosition(i);
+			// a charset is one of the three predefined ones or lies in the font, and a font has at least .notdef
+			if (charsetPosition < 0 || 0 == mCharStrings[i].mCharStringsCount)
+			{
+				status = false;
+				break;
+			}
 			it = offsetToIndex.find(charsetPosition);
 			if (it == offsetToIndex.end())
 			{
@@ -1359,32 +1427,35 @@ namespace PdfWriter
 				BYTE firstCode;
 				BYTE left;
 
-				inEncoding->mEncodingsCount = 0;
-				// get the encoding count (yap, reading twice here)
+				// get the encoding count (yap, reading twice here); the count is a BYTE, so keep at most 255 codes
+				unsigned int encodingsCount = 0;
 				for (BYTE i = 0; i < rangesCount; ++i)
 				{
 					firstCode = mPrimitivesReader->ReadUChar();
 					left = mPrimitivesReader->ReadUChar();
-					inEncoding->mEncodingsCount += left;
+					encodingsCount += left;
 				}
-				inEncoding->mEncoding = new BYTE[inEncoding->mEncodingsCount];
+				if (encodingsCount > 255)
+					encodingsCount = 255;
+				inEncoding->mEncodingsCount = (BYTE)encodingsCount;
+				inEncoding->mEncoding = new BYTE[encodingsCount];
 				mPrimitivesReader->Seek(inEncodingPosition + 2, SeekSet); // reset encoding to beginning of range reading
 
 				// now read the encoding array
-				BYTE encodingIndex = 0;
+				unsigned int encodingIndex = 0;
 				for (BYTE i = 0; i < rangesCount; ++i)
 				{
 					firstCode = mPrimitivesReader->ReadUChar();
 					left = mPrimitivesReader->ReadUChar();
-					for (BYTE j = 0;j < left; ++j)
-						inEncoding->mEncoding[encodingIndex + j] = firstCode + j;
-					encodingIndex += left;
+					for (BYTE j = 0; j < left && encodingIndex < encodingsCount; ++j, ++encodingIndex)
+						inEncoding->mEncoding[encodingIndex] = firstCode + j;
 				}
 			}
 		}
+		// the codes end here; supplements, if any, follow them
+		inEncoding->mEncodingEnd = mPrimitivesReader->Tell();
 		if ((encodingFormat & 0x80) !=  0) // supplaments exist, need to add to encoding end
 		{
-			mPrimitivesReader->Seek(inEncoding->mEncodingEnd, SeekSet); // set position to end of encoding, and start of supplamental, so that can read their count
 			BYTE supplamentalsCount = mPrimitivesReader->ReadUChar();
 			if (supplamentalsCount > 0)
 			{
@@ -1548,16 +1619,27 @@ namespace PdfWriter
 		unsigned short dictionariesCount;
 		unsigned short i;
 		bool status = ReadIndexHeader(&offsets, dictionariesCount);
-		if (!status)
+		if (!status || !offsets) // a CID font needs at least one font dict
 			return false;
 
-		if (offsets[0] != 1)
-			mPrimitivesReader->Seek(offsets[0] - 1, SeekCur);
+		// FreeType does not use the font dicts of a font with more than 256 of them, so their subroutines are not
+		// the ones FreeType draws with. such a font is not subset
+		if (dictionariesCount > 256)
+		{
+			delete[] offsets;
+			return false;
+		}
+
+		int dataStart = mPrimitivesReader->Tell();
 
 		mTopDictIndex[inFontIndex].mFDArray = new FontDictInfo[dictionariesCount];
+		mTopDictIndex[inFontIndex].mFDArrayCount = dictionariesCount;
 
+		// each font dict is read from where its offset points, also when the last value of the dict before it runs
+		// past that dict's length
 		for (i = 0; i < dictionariesCount && status; ++i)
 		{
+			mPrimitivesReader->Seek(dataStart + (int)(offsets[i] - 1), SeekSet);
 			mTopDictIndex[inFontIndex].mFDArray[i].mFontDictStart = mPrimitivesReader->Tell();
 			status = ReadDict(offsets[i + 1] - offsets[i], mTopDictIndex[inFontIndex].mFDArray[i].mFontDict);
 			if (!status)
@@ -1590,7 +1672,10 @@ namespace PdfWriter
 		if (0 == fdSelectLocation)
 			return false;
 
-		mTopDictIndex[inFontIndex].mFDSelect = new FontDictInfo*[glyphCount];
+		// every entry starts as nullptr: a glyph the FDSelect does not cover has no font dict
+		mTopDictIndex[inFontIndex].mFDSelect = new FontDictInfo*[glyphCount]();
+		FontDictInfo* fdArray = mTopDictIndex[inFontIndex].mFDArray;
+		unsigned short fdArrayCount = mTopDictIndex[inFontIndex].mFDArrayCount;
 		mPrimitivesReader->Seek(fdSelectLocation, SeekSet);
 
 		BYTE format = mPrimitivesReader->ReadUChar();
@@ -1598,35 +1683,42 @@ namespace PdfWriter
 		{
 			BYTE fdIndex;
 
-			for (unsigned int i = 0; i < glyphCount && !mPrimitivesReader->IsEof(); ++i)
+			// check before each read: an FDSelect may end exactly at the end of the font data
+			for (unsigned int i = 0; i < glyphCount && CanRead(1); ++i)
 			{
 				fdIndex = mPrimitivesReader->ReadUChar();
-				if (!mPrimitivesReader->IsEof())
-					mTopDictIndex[inFontIndex].mFDSelect[i] = mTopDictIndex[inFontIndex].mFDArray + fdIndex;
+				if (fdIndex >= fdArrayCount)
+					return false;
+				mTopDictIndex[inFontIndex].mFDSelect[i] = fdArray + fdIndex;
 			}
 		}
-		else // format 3
+		else if (3 == format)
 		{
 			unsigned short rangesCount;
 			unsigned short firstGlyphIndex;
 			unsigned short nextRangeGlyphIndex;
 			BYTE fdIndex;
 
-			rangesCount = mPrimitivesReader->ReadUShort();
-			if (!mPrimitivesReader->IsEof())
+			// check before each read: the sentinel may end exactly at the end of the font data
+			if (CanRead(4))
 			{
+				rangesCount = mPrimitivesReader->ReadUShort();
 				firstGlyphIndex = mPrimitivesReader->ReadUShort();
-				for (unsigned int i = 0; i < rangesCount && !mPrimitivesReader->IsEof(); ++i)
+				for (unsigned int i = 0; i < rangesCount && CanRead(3); ++i)
 				{
 					fdIndex = mPrimitivesReader->ReadUChar();
 					nextRangeGlyphIndex = mPrimitivesReader->ReadUShort();
-					if (!mPrimitivesReader->IsEof())
-						for (unsigned int j = firstGlyphIndex; j < nextRangeGlyphIndex; ++j)
-							mTopDictIndex[inFontIndex].mFDSelect[j] = mTopDictIndex[inFontIndex].mFDArray + fdIndex;
+					// ranges come in increasing glyph order and end at the glyph count, so a glyph is in one range at most
+					if (fdIndex >= fdArrayCount || nextRangeGlyphIndex < firstGlyphIndex || nextRangeGlyphIndex > glyphCount)
+						return false;
+					for (unsigned int j = firstGlyphIndex; j < nextRangeGlyphIndex; ++j)
+						mTopDictIndex[inFontIndex].mFDSelect[j] = fdArray + fdIndex;
 					firstGlyphIndex = nextRangeGlyphIndex;
 				}
 			}
 		}
+		else
+			return false;
 
 		return status;
 	}
@@ -1674,6 +1766,8 @@ namespace PdfWriter
 		{
 			if (mTopDictIndex[inFontIndex].mFDSelect) // CIDs have FDSelect
 			{
+				if (!mTopDictIndex[inFontIndex].mFDSelect[inCharStringIndex])
+					return false;
 				mCurrentLocalSubrs = mTopDictIndex[inFontIndex].mFDSelect[inCharStringIndex]->mPrivateDict.mLocalSubrs;
 				mCurrentCharsetInfo = mTopDictIndex[inFontIndex].mCharSet;
 				mCurrentDependencies = nullptr;
@@ -1688,6 +1782,14 @@ namespace PdfWriter
 		}
 		return false;
 	}
+	FontDictInfo* CCFFReader::GetGlyphFontDict(unsigned short inFontIndex, unsigned int inGlyphIndex)
+	{
+		if (inFontIndex >= mFontsCount || !mTopDictIndex[inFontIndex].mFDSelect)
+			return nullptr;
+		if (mCharStrings[inFontIndex].mCharStringsCount <= inGlyphIndex)
+			return nullptr;
+		return mTopDictIndex[inFontIndex].mFDSelect[inGlyphIndex];
+	}
 	CharString* CCFFReader::GetGlyphCharString(unsigned short inFontIndex, unsigned short inCharStringIndex)
 	{
 		if (inFontIndex >= mFontsCount)
@@ -1699,10 +1801,15 @@ namespace PdfWriter
 	bool CCFFReader::ReadCharString(long long inCharStringStart, long long inCharStringEnd, BYTE** outCharString)
 	{
 		bool status = true;
-		mPrimitivesReader->Seek(inCharStringStart, SeekSet);
 		*outCharString = nullptr;
 
-		unsigned int nReadLength = inCharStringEnd - inCharStringStart;
+		// the charstring has to lie inside the font data
+		if (inCharStringStart < 0 || inCharStringEnd < inCharStringStart || inCharStringEnd > (long long)mPrimitivesReader->Size())
+			return false;
+
+		mPrimitivesReader->Seek(inCharStringStart, SeekSet);
+
+		unsigned int nReadLength = (unsigned int)(inCharStringEnd - inCharStringStart);
 		*outCharString = new BYTE[nReadLength];
 
 		mPrimitivesReader->Read(*outCharString, &nReadLength);
@@ -1710,7 +1817,10 @@ namespace PdfWriter
 			status = false;
 
 		if (!status && *outCharString)
+		{
 			delete[] *outCharString;
+			*outCharString = nullptr;
+		}
 
 		return status;
 	}
@@ -1718,6 +1828,9 @@ namespace PdfWriter
 	{
 		// locate local subr and return. also - push it to the dependendecy stack to start calculating dependencies for it
 		// also - record dependency on this subr.
+		if (!mCurrentLocalSubrs) // the private dict has no local subrs
+			return nullptr;
+
 		unsigned short biasedIndex = GetBiasedIndex(mCurrentLocalSubrs->mCharStringsCount, inSubrIndex);
 
 		if (biasedIndex < mCurrentLocalSubrs->mCharStringsCount)
@@ -2091,6 +2204,7 @@ namespace PdfWriter
 		// skip the next 6
 		mPrimitivesReader->Seek(6, SeekCur);
 
+		unsigned long fileSize = mPrimitivesReader->Size();
 		for (unsigned int i = 0; i < mTablesCount; ++i)
 		{
 			tableTag = mPrimitivesReader->ReadUInt();
@@ -2098,6 +2212,16 @@ namespace PdfWriter
 			tableEntry.Offset = mPrimitivesReader->ReadUInt();
 			tableEntry.Length = mPrimitivesReader->ReadUInt();
 			tableEntry.Offset += mTableOffset;
+			// a table that does not lie inside the file is left out, so a later entry with the same tag can be used;
+			// metrics tables are only cut to the file, as other font readers do
+			if (tableEntry.Offset > fileSize)
+				continue;
+			if (tableEntry.Length > fileSize - tableEntry.Offset)
+			{
+				if (tableTag != GetTag("hmtx") && tableTag != GetTag("vmtx"))
+					continue;
+				tableEntry.Length = fileSize - tableEntry.Offset;
+			}
 			mTables.insert(UIntToTableEntryMap::value_type(tableTag, tableEntry));
 		}
 
@@ -2124,6 +2248,10 @@ namespace PdfWriter
 			unsigned int offsetTable;
 			for (int i = 0; i <= mFaceIndex; ++i)
 				offsetTable = mPrimitivesReader->ReadUInt();
+
+			// the face table lies after the collection header and inside the file
+			if (0 == offsetTable || offsetTable >= mPrimitivesReader->Size() - mHeaderOffset)
+				return false;
 
 			mHeaderOffset = mHeaderOffset + offsetTable;
 
@@ -2371,16 +2499,19 @@ namespace PdfWriter
 
 		mHMtx = new HMtxTableEntry[mMaxp.NumGlyphs];
 
+		// the table holds metrics for at most as many glyphs as the font has
+		unsigned int longMetricsCount = std::min<unsigned int>(mHHea.NumberOfHMetrics, mMaxp.NumGlyphs);
 		unsigned int i = 0;
-		for (; i < mHHea.NumberOfHMetrics; ++i)
+		for (; i < longMetricsCount; ++i)
 		{
 			mHMtx[i].AdvanceWidth    = mPrimitivesReader->ReadUShort();
 			mHMtx[i].LeftSideBearing = mPrimitivesReader->ReadUShort();
 		}
 
+		// the remaining glyphs take the advance width of the last full entry, if there is one
 		for (; i < mMaxp.NumGlyphs; ++i)
 		{
-			mHMtx[i].AdvanceWidth = mHMtx[mHHea.NumberOfHMetrics - 1].AdvanceWidth;
+			mHMtx[i].AdvanceWidth = longMetricsCount > 0 ? mHMtx[longMetricsCount - 1].AdvanceWidth : 0;
 			mHMtx[i].LeftSideBearing = mPrimitivesReader->ReadUShort();
 		}
 
@@ -2575,6 +2706,12 @@ namespace PdfWriter
 		if (it == mTables.end())
 			return false;
 
+		// a font with a non-empty 'CFF2' table is drawn from that table, as FreeType does,
+		// so a subset made from its 'CFF ' table would not show the glyphs that are drawn
+		UIntToTableEntryMap::iterator itCFF2 = mTables.find(GetTag("CFF2"));
+		if (itCFF2 != mTables.end() && itCFF2->second.Length > 0)
+			return false;
+
 		mPrimitivesReader->Seek(it->second.Offset, SeekSet);
 
 		return mCFF.ReadCFFFile(mPrimitivesReader);
@@ -2642,6 +2779,7 @@ namespace PdfWriter
 		#define MAX_ARGUMENTS_STACK_SIZE 48
 		#define MAX_STEM_HINTS_SIZE 96
 		#define MAX_SUBR_NESTING_STACK_SIZE 10
+		#define TRANSIENT_ARRAY_SIZE 32 // the Type 2 format gives put/get 32 elements
 
 		CharStringOperandList mOperandStack;
 		unsigned short mStemsCount;
@@ -2713,7 +2851,35 @@ namespace PdfWriter
 	};
 	CharStringType2Interpreter::CharStringType2Interpreter()
 	{
-		mImplementationHelper = nullptr;
+		mImplementationHelper = NULL;
+		mStorage.resize(TRANSIENT_ARRAY_SIZE);
+	}
+	// Index into the transient array, or false if the operand is not one of its elements
+	static bool GetTransientArrayIndex(const CharStringOperand& inOperand, size_t inArraySize, size_t& outIndex)
+	{
+		if (inOperand.IsInteger)
+		{
+			if (inOperand.IntegerValue < 0 || (unsigned long)inOperand.IntegerValue >= inArraySize)
+				return false;
+			outIndex = (size_t)inOperand.IntegerValue;
+			return true;
+		}
+		// written so that NaN fails as well
+		if (!(inOperand.RealValue >= 0 && inOperand.RealValue < (double)inArraySize))
+			return false;
+		outIndex = (size_t)inOperand.RealValue;
+		return true;
+	}
+	// Integer value of an operand; real values are truncated and kept within the 32-bit range
+	static long GetOperandAsLong(const CharStringOperand& inOperand)
+	{
+		if (inOperand.IsInteger)
+			return inOperand.IntegerValue;
+		if (!(inOperand.RealValue > -2147483648.0))
+			return inOperand.RealValue > 0 ? 2147483647L : -2147483647L - 1; // also NaN
+		if (inOperand.RealValue > 2147483647.0)
+			return 2147483647L;
+		return (long)inOperand.RealValue;
 	}
 	CharStringType2Interpreter::~CharStringType2Interpreter()
 	{
@@ -2737,7 +2903,7 @@ namespace PdfWriter
 
 		status = ProcessCharString(charString, inCharStringToIntepret.mEndPosition - inCharStringToIntepret.mStartPosition);
 
-		delete charString;
+		delete[] charString;
 
 		return status;
 	}
@@ -2762,10 +2928,11 @@ namespace PdfWriter
 				pointer = InterpretNumber(pointer, readLimit);
 				if (!pointer)
 					status = false;
-
-				if (mOperandStack.size() > MAX_ARGUMENTS_STACK_SIZE)
-					status = false;
 			}
+
+			// numbers and operators such as dup, index and get push onto the stack
+			if (mOperandStack.size() > MAX_ARGUMENTS_STACK_SIZE)
+				status = false;
 		}
 		return status;
 	}
@@ -3110,7 +3277,7 @@ namespace PdfWriter
 		if (mOperandStack.size() < 1)
 			return nullptr;
 
-		aCharString = mImplementationHelper->GetLocalSubr(mOperandStack.back().IntegerValue);
+		aCharString = mImplementationHelper->GetLocalSubr(GetOperandAsLong(mOperandStack.back()));
 		mOperandStack.pop_back();
 
 		if (aCharString != nullptr)
@@ -3119,22 +3286,22 @@ namespace PdfWriter
 			bool status = mImplementationHelper->ReadCharString(aCharString->mStartPosition, aCharString->mEndPosition, &charString);
 			if (!status)
 			{
-				delete charString;
-				return nullptr;
+				delete[] charString;
+				return NULL;
 			}
 
 			++mSubrsNesting;
 
 			if (mSubrsNesting > MAX_SUBR_NESTING_STACK_SIZE)
 			{
-				delete charString;
-				return nullptr;
+				delete[] charString;
+				return NULL;
 			}
 
 			status = ProcessCharString(charString, aCharString->mEndPosition - aCharString->mStartPosition);
 			--mSubrsNesting;
 
-			delete charString;
+			delete[] charString;
 			if (!status)
 				return nullptr;
 			return inProgramCounter;
@@ -3277,7 +3444,7 @@ namespace PdfWriter
 		if (mOperandStack.size() < 1)
 			return nullptr;
 
-		aCharString = mImplementationHelper->GetGlobalSubr(mOperandStack.back().IntegerValue);
+		aCharString = mImplementationHelper->GetGlobalSubr(GetOperandAsLong(mOperandStack.back()));
 		mOperandStack.pop_back();
 
 		if (aCharString != nullptr)
@@ -3286,22 +3453,22 @@ namespace PdfWriter
 			bool status = mImplementationHelper->ReadCharString(aCharString->mStartPosition, aCharString->mEndPosition, &charString);
 			if (!status)
 			{
-				delete charString;
-				return nullptr;
+				delete[] charString;
+				return NULL;
 			}
 
 			++mSubrsNesting;
 
 			if (mSubrsNesting > MAX_SUBR_NESTING_STACK_SIZE)
 			{
-				delete charString;
-				return nullptr;
+				delete[] charString;
+				return NULL;
 			}
 
 			status = ProcessCharString(charString, aCharString->mEndPosition - aCharString->mStartPosition);
 			--mSubrsNesting;
 
-			delete charString;
+			delete[] charString;
 			if (!status)
 				return nullptr;
 			return inProgramCounter;
@@ -3517,6 +3684,9 @@ namespace PdfWriter
 		}
 		else
 		{
+			// an integer division by zero (or of the smallest value by -1) has no result
+			if (0 == valueB.IntegerValue || (LONG_MIN == valueA.IntegerValue && -1 == valueB.IntegerValue))
+				return nullptr;
 			newOperand.IsInteger = true;
 			newOperand.IntegerValue = valueA.IntegerValue / valueB.IntegerValue;
 		}
@@ -3602,8 +3772,11 @@ namespace PdfWriter
 		valueA = mOperandStack.back();
 		mOperandStack.pop_back();
 
-		mStorage[(valueB.IsInteger ? valueB.IntegerValue : (long)valueB.RealValue)] = valueA;
+		size_t index;
+		if (!GetTransientArrayIndex(valueB, mStorage.size(), index))
+			return nullptr;
 
+		mStorage[index] = valueA;
 		return inProgramCounter;
 	}
 	BYTE* CharStringType2Interpreter::InterpretGet(BYTE* inProgramCounter, long long)
@@ -3619,14 +3792,13 @@ namespace PdfWriter
 
 		value = mOperandStack.back();
 		mOperandStack.pop_back();
-		long index = (value.IsInteger ? value.IntegerValue : (long)value.RealValue);
 
-		if ((mStorage.size() > (unsigned long)index) && (index >= 0))
-		{
-			mOperandStack.push_back(mStorage[index]);
-			return inProgramCounter;
-		}
-		return nullptr;
+		size_t index;
+		if (!GetTransientArrayIndex(value, mStorage.size(), index))
+			return nullptr;
+
+		mOperandStack.push_back(mStorage[index]);
+		return inProgramCounter;
 	}
 	BYTE* CharStringType2Interpreter::InterpretIfelse(BYTE* inProgramCounter, long long)
 	{
@@ -3784,10 +3956,14 @@ namespace PdfWriter
 
 		value = mOperandStack.back();
 		mOperandStack.pop_back();
-		long index = (value.IsInteger ? value.IntegerValue : (long)value.RealValue);
-		CharStringOperandList::reverse_iterator it = mOperandStack.rbegin();
+		long index = GetOperandAsLong(value);
+		if (index < 0) // a negative index copies the top element
+			index = 0;
+		if ((unsigned long)index >= mOperandStack.size())
+			return nullptr;
 
-		while (index > 0 && it != mOperandStack.rend())
+		CharStringOperandList::reverse_iterator it = mOperandStack.rbegin();
+		for (; index > 0; --index)
 			++it;
 		mOperandStack.push_back(*it);
 
@@ -3802,42 +3978,40 @@ namespace PdfWriter
 		CharStringOperand valueA;
 		CharStringOperand valueB;
 
-		if (mOperandStack.size() < 1)
-			return nullptr;
+		if (mOperandStack.size() < 2)
+			return NULL;
 
 		valueB = mOperandStack.back();
 		mOperandStack.pop_back();
 		valueA = mOperandStack.back();
 		mOperandStack.pop_back();
 
-		long shiftAmount = (valueB.IsInteger ? valueB.IntegerValue : (long)valueB.RealValue);
-		long itemsCount  = (valueA.IsInteger ? valueA.IntegerValue : (long)valueA.RealValue);
+		long shiftAmount = GetOperandAsLong(valueB);
+		long itemsCount  = GetOperandAsLong(valueA);
 
 		if (itemsCount > 0)
 		{
+			if ((unsigned long)itemsCount > mOperandStack.size())
+				return nullptr;
+
 			CharStringOperandList groupToShift;
 
-			for (long i = 0; i < itemsCount && mOperandStack.size() > 0; ++i)
+			for (long i = 0; i < itemsCount; ++i)
 			{
 				groupToShift.push_front(mOperandStack.back());
 				mOperandStack.pop_back();
 			}
 
-			if (shiftAmount > 0)
+			// rolling by itemsCount gives the same order, so roll by the remainder only;
+			// a negative amount rolls the other way, the same as itemsCount minus its size
+			long upwardShift = shiftAmount % itemsCount;
+			if (upwardShift < 0)
+				upwardShift += itemsCount;
+
+			for (long j = 0; j < upwardShift; ++j)
 			{
-				for (long j = 0; j < shiftAmount; ++j)
-				{
-					groupToShift.push_front(groupToShift.back());
-					groupToShift.pop_back();
-				}
-			}
-			else
-			{
-				for (long j = 0; j < -shiftAmount; ++j)
-				{
-					groupToShift.push_back(groupToShift.front());
-					groupToShift.pop_front();
-				}
+				groupToShift.push_front(groupToShift.back());
+				groupToShift.pop_back();
 			}
 
 			// put back the rolled group
@@ -4805,8 +4979,8 @@ namespace PdfWriter
 		FontDictInfoSet fontDictInfos;
 
 		for (; itGlyphs != inSubsetGlyphIDs.end(); ++itGlyphs)
-			if (mOpenTypeInput.mCFF.mTopDictIndex[0].mFDSelect[*itGlyphs])
-				fontDictInfos.insert(mOpenTypeInput.mCFF.mTopDictIndex[0].mFDSelect[*itGlyphs]);
+			if (FontDictInfo* fontDict = mOpenTypeInput.mCFF.GetGlyphFontDict(0, *itGlyphs))
+				fontDictInfos.insert(fontDict);
 
 		FontDictInfoSet::iterator itFontInfos;
 		BYTE i = 0;
@@ -4829,7 +5003,7 @@ namespace PdfWriter
 		unsigned short rangesCount = 1;
 		BYTE currentFD, newFD;
 		unsigned short glyphIndex = 1;
-		FontDictInfoToByteMap::const_iterator itNewIndex = inNewFontDictsIndexes.find(mOpenTypeInput.mCFF.mTopDictIndex[0].mFDSelect[*itGlyphs]);
+		FontDictInfoToByteMap::const_iterator itNewIndex = inNewFontDictsIndexes.find(mOpenTypeInput.mCFF.GetGlyphFontDict(0, *itGlyphs));
 
 		// k. seems like i probably just imagine exceptions here. i guess there must
 		// be a proper FDSelect with FDs for all...so i'm defaulting to some 0
@@ -4840,7 +5014,7 @@ namespace PdfWriter
 
 		for (; itGlyphs != inSubsetGlyphIDs.end(); ++itGlyphs, ++glyphIndex)
 		{
-			itNewIndex = inNewFontDictsIndexes.find(mOpenTypeInput.mCFF.mTopDictIndex[0].mFDSelect[*itGlyphs]);
+			itNewIndex = inNewFontDictsIndexes.find(mOpenTypeInput.mCFF.GetGlyphFontDict(0, *itGlyphs));
 			newFD = (itNewIndex == inNewFontDictsIndexes.end() ? 0 : itNewIndex->second);
 			if (newFD != currentFD)
 			{
@@ -4877,7 +5051,7 @@ namespace PdfWriter
 		std::vector<unsigned int>::const_iterator itGlyphs = inSubsetGlyphIDs.begin();
 		bool status = true;
 
-		unsigned short i = 0;
+		unsigned int i = 0;
 		for (; itGlyphs != inSubsetGlyphIDs.end() && status; ++itGlyphs, ++i)
 		{
 			offsets[i] = (unsigned long)charStringsDataWriteStream.Tell();
@@ -4964,7 +5138,7 @@ namespace PdfWriter
 		offsets = new unsigned long[inNewFontDictsIndexes.size() + 1];
 		CMemoryStream fontDictDataWriteStream;
 		CPrimitiveWriter fontDictPrimitiveWriter(&fontDictDataWriteStream);
-		BYTE i = 0;
+		unsigned int i = 0;
 
 		for (itFontInfos = inNewFontDictsIndexes.begin(); itFontInfos != inNewFontDictsIndexes.end() && status; ++itFontInfos, ++i)
 		{

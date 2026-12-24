@@ -1248,7 +1248,13 @@ void table_table_cell::xlsx_convert(oox::xlsx_conversion_context & Context)
 			}
 		}
 //----------------------------------------------------------------------------------------------------------------------------------
-		bool is_style_visible = (!cellStyleName.empty() || defaultColumnCellStyle || !num_format.empty()) ? true : false;
+		// The default-style table-cell properties and the Default named style define
+		// the workbook default. Such cells use xf 0 and do not extend the used range.
+		bool is_default_cell_style = cellStyleName.empty() && num_format.empty() &&
+			!defaultRowCellStyle &&
+			(!defaultColumnCellStyle || columnStyleName.empty() || columnStyleName == L"Default");
+		bool is_style_visible = !is_default_cell_style &&
+			(!cellStyleName.empty() || defaultColumnCellStyle || !num_format.empty());
 
 		if (count_paragraph > 1)
 		{
@@ -1268,7 +1274,7 @@ void table_table_cell::xlsx_convert(oox::xlsx_conversion_context & Context)
 		if (is_style_visible)
 		{
 			xfId_last_set = Context.get_style_manager().xfId(textFormatProperties, &parFormatProperties, &cellFormatProperties,
-				&cellFormat, num_format, num_format_type, false, is_style_visible);
+				&cellFormat, num_format, num_format_type, is_default_cell_style, is_style_visible);
 		}
 
         Context.start_table_cell (	attlist_extra_.table_number_columns_spanned_	- 1 ,

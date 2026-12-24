@@ -41,6 +41,10 @@
 #include <iomanip>
 #include <sstream>
 #include <boost/format.hpp>
+#include <openssl/evp.h>
+#include <openssl/kdf.h>
+#include <openssl/params.h>
+#include <openssl/core_names.h>
 
 #include "CryptTransform.h"
 
@@ -180,6 +184,41 @@ private:
 
 	}
 };
+
+static bool GenerateArgon2idKey(const CryptBuffer& startKey, const CryptBuffer& salt,
+	CryptBuffer& key, unsigned int iterations, unsigned int memoryCost,
+	unsigned int lanes)
+{
+	if (key.size <= 0 || iterations == 0 || memoryCost == 0 || lanes == 0)
+		return false;
+
+	EVP_KDF* kdf = EVP_KDF_fetch(nullptr, "ARGON2ID", nullptr);
+	if (!kdf)
+		return false;
+
+	EVP_KDF_CTX* context = EVP_KDF_CTX_new(kdf);
+	EVP_KDF_free(kdf);
+	if (!context)
+		return false;
+
+	uint32_t iterValue = iterations, memValue = memoryCost, lanesValue = lanes, threadsValue = 1;
+	OSSL_PARAM params[] =
+	{
+		OSSL_PARAM_construct_octet_string(OSSL_KDF_PARAM_PASSWORD, startKey.ptr, static_cast<size_t>(startKey.size)),
+		OSSL_PARAM_construct_octet_string(OSSL_KDF_PARAM_SALT, salt.ptr, static_cast<size_t>(salt.size)),
+		OSSL_PARAM_construct_uint32(OSSL_KDF_PARAM_ITER, &iterValue),
+		OSSL_PARAM_construct_uint32(OSSL_KDF_PARAM_ARGON2_MEMCOST, &memValue),
+		OSSL_PARAM_construct_uint32(OSSL_KDF_PARAM_ARGON2_LANES, &lanesValue),
+		OSSL_PARAM_construct_uint32(OSSL_KDF_PARAM_THREADS, &threadsValue),
+		OSSL_PARAM_construct_end()
+	};
+
+	bool result = EVP_KDF_CTX_set_params(context, params) == 1 &&
+		EVP_KDF_derive(context, key.ptr, static_cast<size_t>(key.size), params) == 1;
+
+	EVP_KDF_CTX_free(context);
+	return result;
+}
 
 bool operator==(const CryptBuffer& oBuf1, const CryptBuffer& oBuf2)
 {
@@ -333,7 +372,7 @@ CryptBuffer GenerateOdfKey(CryptBuffer & pSalt, CryptBuffer & pPassword, int key
         pPassword_hash = HashAppend(pPassword, empty, algorithm);
     }
 
-	PKCS5_PBKDF2_HMAC<SHA1> pbkdf;
+	CryptoPP::PKCS5_PBKDF2_HMAC<SHA1> pbkdf;
 		
 	pbkdf.DeriveKey(pKey.ptr, pKey.size, 0, pPassword_hash.ptr, pPassword_hash.size, pSalt.ptr, pSalt.size, spin);
 
@@ -1311,13 +1350,68 @@ bool ODFDecryptor::Decrypt(const std::wstring & wspassword, unsigned char* data_
 	CryptBuffer ivi		(cryptData.initializationVector);
 	CryptBuffer empty		(nullptr, 0, false);
 	
-	CryptBuffer pKey = GenerateOdfKey(pSalt, pPassword, cryptData.keySize, cryptData.spinCount, cryptData.start_hashAlgorithm);
+	CryptBuffer pKey(cryptData.keySize);
+	if (cryptData.keyDerivationAlgorithm == CRYPT_METHOD::ARGON2ID)
+	{
+		CryptBuffer startKey = HashAppend(pPassword, empty, cryptData.start_hashAlgorithm);
+		if (startKey.size != cryptData.start_hashSize ||
+			!GenerateArgon2idKey(startKey, pSalt, pKey, static_cast<unsigned int>(cryptData.spinCount),
+				static_cast<unsigned int>(cryptData.argon2Memory), static_cast<unsigned int>(cryptData.argon2Lanes)))
+		{
+			return false;
+		}
+	}
+	else
+	{
+		pKey = GenerateOdfKey(pSalt, pPassword, cryptData.keySize, cryptData.spinCount, cryptData.start_hashAlgorithm);
+	}
 
 	CryptBuffer pInp(data_inp, size_inp, false);
 	CryptBuffer pOut(size_inp);	
 
 	bool bPadding = false;
 	
+	if (cryptData.cipherAlgorithm == CRYPT_METHOD::AES_GCM)
+	{
+		// W3C xmlenc11 AES-GCM layout, as LibreOffice writes it: IV (12 bytes) || ciphertext || tag (16 bytes)
+		const int ivSize = 12, tagSize = 16;
+		if (size_inp < ivSize + tagSize || cryptData.initializationVector.size() != ivSize)
+			return false;
+
+		EVP_CIPHER_CTX* context = EVP_CIPHER_CTX_new();
+		if (!context)
+			return false;
+
+		int plaintextSize = 0, finalSize = 0;
+		bool result = EVP_DecryptInit_ex(context, EVP_aes_256_gcm(), nullptr, nullptr, nullptr) == 1 &&
+			EVP_CIPHER_CTX_ctrl(context, EVP_CTRL_GCM_SET_IVLEN, 12, nullptr) == 1 &&
+			EVP_DecryptInit_ex(context, nullptr, nullptr, pKey.ptr,
+				reinterpret_cast<const unsigned char*>(cryptData.initializationVector.data())) == 1 &&
+			EVP_DecryptUpdate(context, pOut.ptr, &plaintextSize, data_inp + ivSize, size_inp - ivSize - tagSize) == 1 &&
+			EVP_CIPHER_CTX_ctrl(context, EVP_CTRL_GCM_SET_TAG, tagSize, data_inp + size_inp - tagSize) == 1 &&
+			EVP_DecryptFinal_ex(context, pOut.ptr + plaintextSize, &finalSize) == 1;
+		plaintextSize += finalSize;
+
+		EVP_CIPHER_CTX_free(context);
+		if (!result)
+			return false;
+
+		// The decrypted data is raw deflate, for the whole package (encrypted-package) as for single streams
+		try
+		{
+			data_out = new unsigned char[size_out + 1024];
+			Inflator inflator(new ArraySink(data_out, size_out + 1024));
+			inflator.Put(pOut.ptr, plaintextSize);
+			inflator.MessageEnd();
+			bVerify = true;
+			return true;
+		}
+		catch(...)
+		{
+			return false;
+		}
+	}
+
 	if ((cryptData.cipherAlgorithm == CRYPT_METHOD::AES_CBC) && (size_inp % PADDING_SIZE != 0))
 	{
 		bPadding = true;

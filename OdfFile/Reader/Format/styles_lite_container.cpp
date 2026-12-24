@@ -99,6 +99,15 @@ office_element_ptr styles_lite_container::find_by_style_name(const std::wstring 
     }
 }
 
+void styles_lite_container::merge_missing(const styles_lite_container & source)
+{
+    for (const container_element & element : source.impl_->array_)
+    {
+        if (impl_->map_.find(element.name) == impl_->map_.end())
+            add(element.name, element.elm);
+    }
+}
+
 namespace
 {
 	std::wstring trimmed(const std::wstring & value)

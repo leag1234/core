@@ -478,6 +478,7 @@ endif()
 
 target_include_directories(OdfFormatLib PRIVATE
 	${ODF_FILE_ROOT_DIR}/Common
+	${CORE_ROOT_DIR}/OfficeUtils/src
 	${CRYPTOPP_INCLUDE_DIR} # object_package.cpp; linked by x2t through CryptoPPLib
 )
 

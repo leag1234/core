@@ -214,6 +214,9 @@ void manifest_key_derivation::add_attributes( const xml::attributes_wc_ptr & Att
     CP_APPLY_ATTR(L"manifest:key-derivation-name", key_derivation_name_, std::wstring(L""));
     CP_APPLY_ATTR(L"manifest:key-size", key_size_, 16);
     CP_APPLY_ATTR(L"manifest:iteration-count", iteration_count_, 1024);
+    CP_APPLY_ATTR(L"loext:argon2-iterations", argon2_iterations_, 0);
+    CP_APPLY_ATTR(L"loext:argon2-memory", argon2_memory_, 0);
+    CP_APPLY_ATTR(L"loext:argon2-lanes", argon2_lanes_, 0);
     CP_APPLY_ATTR(L"manifest:salt", salt_, std::wstring(L""));
 	
 	size_t nFind = key_derivation_name_.find(L"#");	
@@ -242,4 +245,3 @@ void manifest_start_key_generation::add_attributes( const xml::attributes_wc_ptr
 }
 }
 }
-

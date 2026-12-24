@@ -1216,12 +1216,24 @@ void Binary_pPrWriter::WriteInd(const ComplexTypes::Word::CInd& Ind)
 		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
 		m_oBcw.m_oStream.WriteLONG(Ind.m_oStart->ToTwips());
 	}
+	if (Ind.m_oStartChars.IsInit())
+	{
+		m_oBcw.m_oStream.WriteBYTE(c_oSerProp_pPrType::Ind_LeftChars);
+		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
+		m_oBcw.m_oStream.WriteLONG(Ind.m_oStartChars->GetValue());
+	}
 //Right
 	if (Ind.m_oEnd.IsInit())
 	{
 		m_oBcw.m_oStream.WriteBYTE(c_oSerProp_pPrType::Ind_RightTwips);
 		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
 		m_oBcw.m_oStream.WriteLONG(Ind.m_oEnd->ToTwips());
+	}
+	if (Ind.m_oEndChars.IsInit())
+	{
+		m_oBcw.m_oStream.WriteBYTE(c_oSerProp_pPrType::Ind_RightChars);
+		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
+		m_oBcw.m_oStream.WriteLONG(Ind.m_oEndChars->GetValue());
 	}
 //FirstLine
 	if (Ind.m_oFirstLine.IsInit())
@@ -1230,11 +1242,23 @@ void Binary_pPrWriter::WriteInd(const ComplexTypes::Word::CInd& Ind)
 		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
 		m_oBcw.m_oStream.WriteLONG(Ind.m_oFirstLine->ToTwips());
 	}
+	if (Ind.m_oFirstLineChars.IsInit())
+	{
+		m_oBcw.m_oStream.WriteBYTE(c_oSerProp_pPrType::Ind_FirstLineChars);
+		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
+		m_oBcw.m_oStream.WriteLONG(Ind.m_oFirstLineChars->GetValue());
+	}
 	else if (Ind.m_oHanging.IsInit())
 	{
 		m_oBcw.m_oStream.WriteBYTE(c_oSerProp_pPrType::Ind_FirstLineTwips);
 		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
 		m_oBcw.m_oStream.WriteLONG( -1 * Ind.m_oHanging->ToTwips());
+	}
+	if (Ind.m_oHangingChars.IsInit())
+	{
+		m_oBcw.m_oStream.WriteBYTE(c_oSerProp_pPrType::Ind_HangingChars);
+		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
+		m_oBcw.m_oStream.WriteLONG(Ind.m_oHangingChars->GetValue());
 	}
 }
 void Binary_pPrWriter::WriteSpacing(const ComplexTypes::Word::CSpacing& Spacing)

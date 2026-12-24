@@ -52,7 +52,9 @@ std::wstring cell_format(const std::wstring& ref)
 TEST(OdsToXlsxTextStyleMap, DateWithTextPartKeepsTheDate)
 {
     ASSERT_FALSE(part(L"xl/styles.xml").empty()) << "ODS -> XLSX conversion failed";
-    EXPECT_EQ(cell_format(L"B1"), L"yyyy.mm.dd") << "control: the same date style without a text part";
+    // "." is escaped: unescaped, Excel and the editor show it as the decimal separator of the
+    // user language in a date format (31,12,26 in German; #17, 5b9932ae16).
+    EXPECT_EQ(cell_format(L"B1"), L"yyyy\\.mm\\.dd") << "control: the same date style without a text part";
     EXPECT_EQ(cell_format(L"A1"), cell_format(L"B1"));
 }
 

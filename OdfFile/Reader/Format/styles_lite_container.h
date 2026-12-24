@@ -59,6 +59,7 @@ public:
 
 	void add(const std::wstring & style_name, office_element_ptr content);
     office_element_ptr find_by_style_name(const std::wstring & style_name);
+    void merge_missing(const styles_lite_container & other);
     
 private:
     struct Impl;

@@ -21,7 +21,7 @@ nc.init_for_dep(
     workdir = Path( sys.argv[1] ).resolve(),
     installdir = Path( sys.argv[2] ).resolve(),
     forceredo = len(sys.argv) > 3 and sys.argv[3] == "force-redo",
-    version = "2"
+    version = "3"
 )
 
 def fetch_and_patch():
@@ -30,7 +30,7 @@ def fetch_and_patch():
     nc.run_command(
         [   "git", "-c", "core.autocrlf=false", "-c", "core.eol=lf",
             "clone", "--depth", "1",
-            "--branch", "openssl-4.0.3",
+            "--branch", "openssl-4.0.4",
             "https://github.com/openssl/openssl.git",
             str(nc.work_dir)
         ],

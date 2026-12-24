@@ -1192,6 +1192,11 @@ int Binary_pPrReader::ReadInd(BYTE type, long  /*length*/, void* poResult)
 		pInd->m_oStart.Init();
 		pInd->m_oStart->FromTwips(m_oBufferedStream.GetLong());
 	}break;
+	case c_oSerProp_pPrType::Ind_LeftChars:
+	{
+		pInd->m_oStartChars.Init();
+		pInd->m_oStartChars->SetValue(m_oBufferedStream.GetLong());
+	}break;
 	case c_oSerProp_pPrType::Ind_Right:
 	{
 		pInd->m_oEnd.Init();
@@ -1201,6 +1206,11 @@ int Binary_pPrReader::ReadInd(BYTE type, long  /*length*/, void* poResult)
 	{
 		pInd->m_oEnd.Init();
 		pInd->m_oEnd->FromTwips(m_oBufferedStream.GetLong());
+	}break;
+	case c_oSerProp_pPrType::Ind_RightChars:
+	{
+		pInd->m_oEndChars.Init();
+		pInd->m_oEndChars->SetValue(m_oBufferedStream.GetLong());
 	}break;
 	case c_oSerProp_pPrType::Ind_FirstLine:
 	{
@@ -1229,6 +1239,16 @@ int Binary_pPrReader::ReadInd(BYTE type, long  /*length*/, void* poResult)
 			pInd->m_oHanging.Init();
 			pInd->m_oHanging->FromTwips(-dIndFirstLine);
 		}
+	}break;
+	case c_oSerProp_pPrType::Ind_FirstLineChars:
+	{
+		pInd->m_oFirstLineChars.Init();
+		pInd->m_oFirstLineChars->SetValue(m_oBufferedStream.GetLong());
+	}break;
+	case c_oSerProp_pPrType::Ind_HangingChars:
+	{
+		pInd->m_oHangingChars.Init();
+		pInd->m_oHangingChars->SetValue(m_oBufferedStream.GetLong());
 	}break;
 	default:
 		res = c_oSerConstants::ReadUnknown;

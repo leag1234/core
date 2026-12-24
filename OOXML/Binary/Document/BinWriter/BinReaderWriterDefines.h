@@ -394,7 +394,11 @@ extern int g_nCurFormatVersion;
 		Spacing_AfterLines = 48,
 		Spacing_BeforeLines = 49,
 		AutoSpaceDE = 50,
-		AutoSpaceDN = 51
+		AutoSpaceDN = 51,
+		Ind_LeftChars = 52,
+		Ind_RightChars = 53,
+		Ind_FirstLineChars = 54,
+		Ind_HangingChars = 55
 	};}
 	namespace c_oSerProp_rPrType{enum c_oSerProp_rPrType
 	{

@@ -53,6 +53,12 @@ namespace CRYPT_METHOD
         PBKDF2
 	};
 
+	enum _keyDerivationAlgorithm
+	{
+		PBKDF2_DERIVATION,
+		ARGON2ID
+	};
+
 	enum _cipherAlgorithm
 	{
 		XOR,
@@ -62,7 +68,8 @@ namespace CRYPT_METHOD
 		AES_ECB,
 		Blowfish_CFB,
 		DES_CBC,
-		DES_ECB
+		DES_ECB,
+		AES_GCM
 	};
 }
 namespace CRYPT
@@ -132,7 +139,8 @@ struct _ecmaCryptData
 struct _odfCryptData
 {
 	CRYPT_METHOD::_cipherAlgorithm	cipherAlgorithm = CRYPT_METHOD::AES_CBC;
-	
+	CRYPT_METHOD::_keyDerivationAlgorithm keyDerivationAlgorithm = CRYPT_METHOD::PBKDF2_DERIVATION;
+
 	CRYPT_METHOD::_hashAlgorithm	start_hashAlgorithm = CRYPT_METHOD::SHA1;
 	int								start_hashSize		= 20;
 
@@ -141,6 +149,9 @@ struct _odfCryptData
 
 	std::string saltValue;
 	std::string initializationVector;
+	int			argon2Memory = 0;
+	int			argon2Lanes = 0;
+	bool		wholePackage = false;
 	
 	std::string						checksum;
 	int								checksum_size = 1024;

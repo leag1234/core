@@ -281,6 +281,9 @@ public:
 	std::wstring	key_derivation_name_;
 	int				key_size_;
 	int				iteration_count_;
+	int				argon2_iterations_ = 0;
+	int				argon2_memory_ = 0;
+	int				argon2_lanes_ = 0;
 	std::wstring	salt_;
 };
 CP_REGISTER_OFFICE_ELEMENT2(manifest_key_derivation);

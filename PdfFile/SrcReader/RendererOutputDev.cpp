@@ -1602,7 +1602,8 @@ namespace PdfReader
 			pEntry->unLenUnicode   = (unsigned int)nToUnicodeLen;
 			pEntry->bAvailable     = true;
 			pEntry->bFontSubstitution = bFontSubstitution;
-			pEntry->bIsIdentity = pFont->isCIDFont() == gTrue ? ((GfxCIDFont*)pFont)->usesIdentityEncoding() || ((GfxCIDFont*)pFont)->usesIdentityCIDToGID() || ((GfxCIDFont*)pFont)->ctuUsesCharCodeToUnicode() || pFont->getType() == fontCIDType0C : false;
+			// An embedded CIDFontType2 without a CIDToGIDMap maps CID to GID one to one (PDF default), whatever its collection
+			pEntry->bIsIdentity = pFont->isCIDFont() == gTrue ? ((GfxCIDFont*)pFont)->usesIdentityEncoding() || ((GfxCIDFont*)pFont)->usesIdentityCIDToGID() || ((GfxCIDFont*)pFont)->ctuUsesCharCodeToUnicode() || pFont->getType() == fontCIDType0C || (fontCIDType2 == pFont->getType() && !bFontSubstitution && nullptr == ((GfxCIDFont*)pFont)->getCIDToGID()) : false;
 		}
 		else if (nullptr != pEntry)
 		{

@@ -5786,11 +5786,13 @@ void BinaryWorksheetTableWriter::WritePageMargins(const OOX::Spreadsheet::CPageM
 void BinaryWorksheetTableWriter::WritePageSetup(const OOX::Spreadsheet::CPageSetup& oPageSetup)
 {
 	//PageSize
-	if(oPageSetup.m_oPaperSize.IsInit())
+	if(oPageSetup.m_oPaperSize.IsInit() || oPageSetup.m_oRId.IsInit())
 	{
+		// Excel omits paperSize for Letter, but only when printer settings are present.
+		BYTE paperSize = oPageSetup.m_oPaperSize.IsInit() ? oPageSetup.m_oPaperSize->GetValue() : 1;
 		m_oBcw.m_oStream.WriteBYTE(c_oSer_PageSetup::PaperSize);
 		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Byte);
-		m_oBcw.m_oStream.WriteBYTE(oPageSetup.m_oPaperSize->GetValue());
+		m_oBcw.m_oStream.WriteBYTE(paperSize);
 	}
 	if(oPageSetup.m_oBlackAndWhite.IsInit())
 	{

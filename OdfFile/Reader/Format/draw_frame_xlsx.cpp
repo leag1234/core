@@ -367,6 +367,8 @@ void draw_object::xlsx_convert(oox::xlsx_conversion_context & Context)
 			const std::wstring objectPath = object_document_path(href, folderPath);
 			if (!objectPath.empty() && Context.get_mediaitems()->is_internal_path(href, folderPath))
 				odf_document_ = odf_document_ptr(new odf_document(objectPath, tempPath, L""));
+			if (odf_document_)
+				odf_document_->odf_context().numberStyles().merge_missing(Context.root()->odf_context().numberStyles());
 		}
 		office_element *contentSubDoc = odf_document_ ? odf_document_->get_impl()->get_content() : NULL;
 		if (!contentSubDoc)
@@ -479,4 +481,3 @@ void draw_object_ole::xlsx_convert(oox::xlsx_conversion_context & Context)
 
 }
 }
-

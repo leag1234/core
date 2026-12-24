@@ -30,11 +30,16 @@ FROM emscripten/emsdk:5.0.4 AS core-wasm
     # come from the remote cache; the optional remote_cache_s3_* secrets also
     # upload the ones missing there. Emscripten's own cache (the system
     # libraries) stays in the image: the emsdk image ships it prebuilt.
+    # ElixirOffice: build every third-party library from its pinned source.
+    # The remote cache (Euro-Office eo-build-assets) is keyed by library name and
+    # recipe number, not by source pin, so it can hand back an older build.
+    ARG REMOTE_CACHE_TYPE=none
     RUN --mount=type=cache,id=wasm-build-cache-${CACHE_BUST},target=/build-cache-wasm \
         --mount=type=cache,id=wasm-ccache,target=/ccache \
         --mount=type=secret,id=remote_cache_s3_access_key \
         --mount=type=secret,id=remote_cache_s3_secret_key <<EOF
         set -e
+        export REMOTE_CACHE_TYPE="${REMOTE_CACHE_TYPE}"
         export REMOTE_CACHE_S3_ACCESS_KEY="$(cat /run/secrets/remote_cache_s3_access_key 2>/dev/null)"
         export REMOTE_CACHE_S3_SECRET_KEY="$(cat /run/secrets/remote_cache_s3_secret_key 2>/dev/null)"
         export CCACHE_DIR=/ccache CCACHE_MAXSIZE=1G

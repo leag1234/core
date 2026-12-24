@@ -41,7 +41,6 @@
 #include "text_elements.h"
 
 #include <cwchar>
-
 #include <xml/xmlchar.h>
 #include <xml/utils.h>
 
@@ -885,10 +884,12 @@ void section::afterCreate()
         if (p *lastPar = dynamic_cast<p*>(dynamic_cast<p*>(context->get_last_paragraph())))
         {
             lastPar->paragraph_.set_next_section(true, this);        
+			next_section_paragraph_ = &lastPar->paragraph_;
         }
 		else if (h *lastPar = dynamic_cast<h*>(dynamic_cast<p*>(context->get_last_paragraph())))
         {
             lastPar->paragraph_.set_next_section(true, this);        
+			next_section_paragraph_ = &lastPar->paragraph_;
         }
 	}
 	office_element::afterCreate();
@@ -901,10 +902,12 @@ void section::afterReadContent()
 		if (p *lastPar = dynamic_cast<p*>(dynamic_cast<p*>(context->get_last_paragraph())))
 		{
 			lastPar->paragraph_.set_next_end_section(true, this);
+			end_section_paragraph_ = &lastPar->paragraph_;
 		}
 		else if (h *lastPar = dynamic_cast<h*>(dynamic_cast<p*>(context->get_last_paragraph())))
 		{
 			lastPar->paragraph_.set_next_end_section(true, this);
+			end_section_paragraph_ = &lastPar->paragraph_;
 		}
 	}
 	office_element::afterReadContent();
@@ -912,7 +915,8 @@ void section::afterReadContent()
 
 bool section::has_columns(oox::docx_conversion_context & Context) const
 {
-	const style_instance * secStyle = Context.root()->odf_context().styleContainer().style_by_name(section_attr_.style_name_.get_value_or(L""), odf_types::style_family::Section, false);
+	const std::wstring name = section_attr_.style_name_.get_value_or(L"");
+	const style_instance * secStyle = Context.root()->odf_context().styleContainer().style_by_name(name, odf_types::style_family::Section, false);
 	if (!secStyle || !secStyle->content()) return false;
 
 	style_section_properties * sectPr = secStyle->content()->get_style_section_properties();
@@ -921,6 +925,15 @@ bool section::has_columns(oox::docx_conversion_context & Context) const
 	style_columns * columns = dynamic_cast<style_columns *>(sectPr->style_columns_.get());
 	return columns && columns->fo_column_count_ && *columns->fo_column_count_ > 1;
 }
+
+section::~section()
+{
+	if (next_section_paragraph_)
+		next_section_paragraph_->clear_next_section(this);
+	if (end_section_paragraph_)
+		end_section_paragraph_->clear_next_end_section(this);
+}
+
 void section::add_attributes( const xml::attributes_wc_ptr & Attributes )
 {
     section_attr_.add_attributes(Attributes);

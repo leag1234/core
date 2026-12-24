@@ -51,6 +51,7 @@
 
 #include "abstract_xml.h"
 #include "odfcontext.h"
+#include "../../../OfficeUtils/src/OfficeUtils.h"
 
 #include "office_body.h"
 #include "office_document.h"
@@ -219,8 +220,20 @@ odf_document::Impl::Impl(const std::wstring & srcPath, const std::wstring & temp
             if (bError)
                 return;
 
-            base_folder_ = tmp_folder_;
-        }
+            std::wstring encryptedPackage = tmp_folder_ + FILE_SEPARATOR_STR + L"encrypted-package";
+            if (NSFile::CFileBinary::Exists(encryptedPackage))
+            {
+                COfficeUtils officeUtils;
+                if (officeUtils.ExtractToDirectory(encryptedPackage, tmp_folder_, nullptr, 0) != S_OK)
+                {
+                    bError = true;
+                    return;
+                }
+                NSFile::CFileBinary::Remove(encryptedPackage);
+            }
+
+			base_folder_ = tmp_folder_;
+		}
 
         std::wstring content_xml	= base_folder_ + FILE_SEPARATOR_STR + L"content.xml";
         std::wstring styles_xml		= base_folder_ + FILE_SEPARATOR_STR + L"styles.xml";
@@ -350,7 +363,14 @@ bool odf_document::Impl::decrypt_file (const std::wstring &password, const std::
 	{
 		cryptData.saltValue	= DecodeBase64(key_derivation->salt_);	
 		cryptData.spinCount = key_derivation->iteration_count_;	
-		cryptData.keySize	= key_derivation->key_size_;	
+		cryptData.keySize	= key_derivation->key_size_;
+		if (std::wstring::npos != key_derivation->key_derivation_name_.find(L"argon2id"))
+		{
+			cryptData.keyDerivationAlgorithm = CRYPT_METHOD::ARGON2ID;
+			cryptData.spinCount = key_derivation->argon2_iterations_; // loext:argon2-iterations, not manifest:iteration-count
+			cryptData.argon2Memory = key_derivation->argon2_memory_;
+			cryptData.argon2Lanes = key_derivation->argon2_lanes_;
+		}
 	}
 //------------------------------------------------------------------------------------------
 	if (start_key_generation)
@@ -373,12 +393,14 @@ bool odf_document::Impl::decrypt_file (const std::wstring &password, const std::
 	{
 		cryptData.initializationVector = DecodeBase64(algorithm->initialisation_vector_);
 
-		if (std::wstring::npos != algorithm->algorithm_name_.find(L"aes"))
-		{
-			if (std::wstring::npos != algorithm->algorithm_name_.find(L"cbc"))
-				cryptData.cipherAlgorithm	= CRYPT_METHOD::AES_CBC;
-			else
-				cryptData.cipherAlgorithm	= CRYPT_METHOD::AES_ECB;//??
+			if (std::wstring::npos != algorithm->algorithm_name_.find(L"aes"))
+			{
+				if (std::wstring::npos != algorithm->algorithm_name_.find(L"cbc"))
+					cryptData.cipherAlgorithm	= CRYPT_METHOD::AES_CBC;
+				else if (std::wstring::npos != algorithm->algorithm_name_.find(L"gcm"))
+					cryptData.cipherAlgorithm	= CRYPT_METHOD::AES_GCM;
+				else
+					cryptData.cipherAlgorithm	= CRYPT_METHOD::AES_ECB;//??
 		}
 		else if (std::wstring::npos != algorithm->algorithm_name_.find(L"blowfish"))
 		{
@@ -388,6 +410,7 @@ bool odf_document::Impl::decrypt_file (const std::wstring &password, const std::
 //------------------------------------------------------------------------------------------
 	if (encryption_data)
 	{
+		cryptData.wholePackage = NSFile::GetFileName(srcPath) == L"encrypted-package";
 		cryptData.checksum = DecodeBase64(encryption_data->checksum_);
 
 		cryptData.checksum_hashAlgorithm = CRYPT_METHOD::SHA1;
@@ -808,8 +831,8 @@ void odf_document::Impl::parse_styles(office_element *element)
 		if(document)
 		{
 			office_master_styles * master_style = dynamic_cast<office_master_styles *>( document->office_master_styles_.get() );
-			if (!master_style)
-				break;
+			if (master_style)
+			{
 			unsigned int elements_master_page = master_style->style_master_page_.size();
 			if(master_style->style_master_page_.size() > 1)
 			{
@@ -839,6 +862,7 @@ void odf_document::Impl::parse_styles(office_element *element)
 						
 					}
 				}
+			}
 			}
 		}
 		

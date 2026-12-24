@@ -522,6 +522,8 @@ struct date_time_token
 	std::wstring value;		// text
 	int decimals;			// seconds: 00.000
 	bool elapsed;			// [h]: not limited to one day
+	bool padding;			// _: a space as wide as the next character
+	bool literal;			// quoted or escaped text
 };
 
 // U+4E0A U+5348 / U+4E0B U+5348 outside "..." is Excel's Chinese AM/PM marker (the built-in formats 55 and 56 for
@@ -564,14 +566,16 @@ std::vector<date_time_token> split_date_time_format(const std::wstring & code, b
 	const std::wstring marked_code = cjk_am_pm_marker(code);
 	const size_t length = marked_code.length();
 
-	const auto add_text = [&result](const std::wstring & value)
+	const auto add_text = [&result](const std::wstring & value, bool merge = false, bool literal = false)
 	{
 		if (value.empty()) return;
-		if (false == result.empty() && result.back().type == date_time_token::text)
+		if (merge && false == result.empty() && result.back().type == date_time_token::text &&
+			(result.back().padding || result.back().literal == literal))
 			result.back().value += value;
 		else
-			result.push_back({ date_time_token::text, 0, value, 0, false });
+			result.push_back({ date_time_token::text, 0, value, 0, false, false, literal });
 	};
+	bool escaped_run = false;
 
 	for (size_t i = 0; i < length;)
 	{
@@ -579,22 +583,35 @@ std::vector<date_time_token> split_date_time_format(const std::wstring & code, b
 		if (c == L'"')
 		{
 			const size_t end = marked_code.find(L'"', i + 1);
-			add_text(marked_code.substr(i + 1, end == std::wstring::npos ? end : end - i - 1));
+			const std::wstring quoted = marked_code.substr(i + 1, end == std::wstring::npos ? end : end - i - 1);
+			if (false == result.empty() && result.back().type == date_time_token::text &&
+				false == result.back().padding &&
+				false == quoted.empty() && quoted[0] != L' ' && quoted.find(L' ') != std::wstring::npos &&
+				result.back().value.find_first_not_of(L" :.,-") == std::wstring::npos)
+				result.pop_back();
+			add_text(quoted, true, true);
 			i = end == std::wstring::npos ? length : end + 1;
 			continue;
 		}
 		if (c == L'\\')
 		{
-			if (i + 1 < length) add_text(marked_code.substr(i + 1, 1));
+			if (i + 1 < length) add_text(marked_code.substr(i + 1, 1), escaped_run, true);
+			escaped_run = true;
 			i += 2;
 			continue;
 		}
 		if (c == L'_' || c == L'*')
 		{// a space as wide as the next character, or a filler
-			if (c == L'_') add_text(L" ");
+			if (c == L'_')
+			{
+				add_text(L" ");
+				if (false == result.empty()) result.back().padding = true;
+			}
+			escaped_run = false;
 			i += 2;
 			continue;
 		}
+		escaped_run = false;
 		if (c == L'[')
 		{// [h] and [mm] are elapsed time; locales, colors and conditions are not text
 			const size_t end = marked_code.find(L']', i);
@@ -602,19 +619,27 @@ std::vector<date_time_token> split_date_time_format(const std::wstring & code, b
 			const std::wstring inside = marked_code.substr(i + 1, end - i - 1);
 			if (inside.length() > 1 && inside[0] == L'$' && inside[1] != L'-') add_text(inside.substr(1, inside.find(L'-') == std::wstring::npos ? std::wstring::npos : inside.find(L'-') - 1));
 			if (false == inside.empty() && inside.find_first_not_of(L"hH") == std::wstring::npos)
-				result.push_back({ date_time_token::hours, inside.length(), L"", 0, true });
+				result.push_back({ date_time_token::hours, inside.length(), L"", 0, true, false, false });
 			else if (false == inside.empty() && inside.find_first_not_of(L"mM") == std::wstring::npos)
-				result.push_back({ date_time_token::minutes, inside.length(), L"", 0, true });
+				result.push_back({ date_time_token::minutes, inside.length(), L"", 0, true, false, false });
 			else if (false == inside.empty() && inside.find_first_not_of(L"sS") == std::wstring::npos)
-				result.push_back({ date_time_token::seconds, inside.length(), L"", 0, true });
+				result.push_back({ date_time_token::seconds, inside.length(), L"", 0, true, false, false });
 			i = end + 1;
 			continue;
 		}
 		const std::wstring next = XmlUtils::GetLower(marked_code.substr(i, 5));
-		if (next == L"am/pm" || next.substr(0, 3) == L"a/p")
+		if (next == L"am/pm")
 		{
-			result.push_back({ date_time_token::am_pm, 0, L"", 0, false });
-			i += next == L"am/pm" ? 5 : 3;
+			result.push_back({ date_time_token::am_pm, 0, L"", 0, false, false, false });
+			i += 5;
+			continue;
+		}
+		if (next.substr(0, 3) == L"a/p")
+		{// Excel's A/P marker is written as its three texts, not as an AM/PM field.
+			add_text(marked_code.substr(i, 1), false, false);
+			add_text(L"/", false, false);
+			add_text(marked_code.substr(i + 2, 1), false, false);
+			i += 3;
 			continue;
 		}
 		const wchar_t lower = next[0];
@@ -626,7 +651,7 @@ std::vector<date_time_token> split_date_time_format(const std::wstring & code, b
 			result.clear();
 			return result;
 		}
-		date_time_token token = { date_time_token::text, count, L"", 0, false };
+		date_time_token token = { date_time_token::text, count, L"", 0, false, false, false };
 		switch (lower)
 		{
 			case L'y': case L'e':	token.type = date_time_token::year;		if (lower == L'e') token.length = 4; break;
@@ -653,7 +678,7 @@ std::vector<date_time_token> split_date_time_format(const std::wstring & code, b
 				i += 1 + zeros;
 				continue;
 			}
-			if (c != L'@' && c != L';') add_text(marked_code.substr(i, count));
+			if (c != L'@' && c != L';') add_text(marked_code.substr(i, count), true, false);
 		}
 		else
 		{
@@ -869,6 +894,7 @@ void odf_number_styles_context::detect_format(number_format_state & state)
 	if (state.ods_type != office_value_type::Custom) return;
 	if (state.format_code.empty()) return;
 
+
 	boost::wregex re_unwanted(L"(\\\\.{1})");
 	
 	std::wstring strFormatCode = boost::regex_replace(state.format_code[0], re_unwanted, &replace_unwanted,	boost::match_any | boost::format_all);
@@ -928,18 +954,28 @@ void odf_number_styles_context::detect_format(number_format_state & state)
 		}
 
 		bool date = false, time = false;
+		size_t date_parts = 0;
 		const std::vector<date_time_token> tokens = split_date_time_format(state.format_code[0], state.field_picture);
 		for (size_t i = 0; i < tokens.size(); i++)
 		{
 			switch (tokens[i].type)
 			{
-				case date_time_token::year: case date_time_token::month: case date_time_token::day:			date = true; break;
+				case date_time_token::year: case date_time_token::month: case date_time_token::day:
+					date = true;
+					++date_parts;
+					break;
 				case date_time_token::hours: case date_time_token::minutes: case date_time_token::seconds:	time = true; break;
 				default: break;
 			}
 		}
 		if (date || time)
 		{
+			// A single date part is accepted only by single_date_part(); unsupported locales, colors and malformed
+			// quotes must not fall back to the token classifier and become a date style.
+			const bool system_date_or_time_locale = 0xF800 == state.language_code || 0xF400 == state.language_code;
+			if (date && !time && 1 == date_parts &&
+				(system_date_or_time_locale || false == single_date_part(state.format_code[0])))
+				return;
 			state.ods_type = date ? (time ? office_value_type::DateTime : office_value_type::Date) : office_value_type::Time;
 			return;
 		}

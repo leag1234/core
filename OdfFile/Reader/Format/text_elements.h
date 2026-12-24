@@ -81,6 +81,25 @@ public:
         next_end_section_ = Val;
 		end_section_ptr_ = sec;
     }
+
+	// a duplicate child element can replace and free a section that was linked here
+	void clear_next_section(const section * sec)
+	{
+		if (next_section_ptr_ == sec)
+		{
+			next_section_ = false;
+			next_section_ptr_ = NULL;
+		}
+	}
+
+	void clear_next_end_section(const section * sec)
+	{
+		if (end_section_ptr_ == sec)
+		{
+			next_end_section_ = false;
+			end_section_ptr_ = NULL;
+		}
+	}
   
 	void docx_convert (oox::docx_conversion_context & Context, _CP_OPT(std::wstring) next_element_style_name) ;
     void xlsx_convert (oox::xlsx_conversion_context & Context) ;
@@ -248,6 +267,8 @@ public:
 
     virtual std::wostream & text_to_stream(std::wostream & _Wostream, bool bXmlEncode = true) const;
     
+	~section();
+
 	virtual void afterCreate();
     virtual void afterReadContent();
 
@@ -270,7 +291,9 @@ private:
     office_element_ptr			section_source_;
     office_element_ptr_array	content_;          
 	bool						last_in_body_ = false;
-    int                         index_ = -1;
+	int                         index_ = -1;
+	paragraph *					next_section_paragraph_ = NULL;
+	paragraph *					end_section_paragraph_ = NULL;
 
 };
 

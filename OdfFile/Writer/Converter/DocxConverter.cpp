@@ -1389,7 +1389,7 @@ void DocxConverter::convert(OOX::Logic::CRun *oox_run)//wordprocessing 22.1.2.87
 				OOX::Logic::CBr* pBr= dynamic_cast<OOX::Logic::CBr*>(oox_run->m_arrItems[i]);
 				if (pBr)
 				{
-					int type = pBr->m_oType.m_eValue != 0 ? pBr->m_oType.GetValue() : 2;
+					int type = pBr->m_oType.GetValue();
 
 					// check bug 55175
 					bool beforeAnyText = true; // check, maybe text was there already before break?
@@ -2328,13 +2328,18 @@ void DocxConverter::convert(OOX::Logic::CSectionProperty* oox_section_pr, bool b
 
 	// A continuous section with the page geometry of the previous one, no headers or footers of its own and no
 	// title page flows on: every page style starts a new page in an ODT, so it does not get a page style.
+	// Sections that change line numbering or page numbering still need their own page style.
 	if (master_name.empty() && !bSection && continuous && !bAlways && prev_page_section_props
-		&& oox_section_pr->m_arrHeaderReference.empty() && oox_section_pr->m_arrFooterReference.empty()
 		&& false == oox_section_pr->m_oTitlePg.IsInit()
+		&& false == oox_section_pr->m_oLnNumType.IsInit()
+		&& false == oox_section_pr->m_oPgNumType.IsInit()
+		&& false == bPageStart
 		&& same_page_geometry(prev_page_section_props, oox_section_pr))
 	{
 		return;
 	}
+
+
 	// a section that does not follow another one but whose page is not the one of the default page style (built from the
 	// properties of the document) needs a page style of its own, like every section after the first one
 	const bool follows_section = master_name.empty() && (prev_page_section_props != NULL
