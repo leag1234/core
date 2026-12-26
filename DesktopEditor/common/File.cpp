@@ -1140,6 +1140,8 @@ namespace NSFile
 		BYTE* pUtf8 = nullptr;
 		LONG lLen = 0;
 		CUtf8Converter::GetUtf8StringFromUnicode(sFileName.c_str(), sFileName.length(), pUtf8, lLen, false);
+		if (nullptr == pUtf8)
+			return false;
 
 		struct stat st;
 		if ((0 == stat((char*)pUtf8, &st)) && S_ISDIR(st.st_mode))
