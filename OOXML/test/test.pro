@@ -54,6 +54,7 @@ SOURCES += main.cpp\
            common.cpp\
            filled_heap.cpp\
            checkbox.cpp\
+           chart_omitted_val.cpp\
            xlsb_pivot_field_without_items.cpp\
            richvalue.cpp\
            xlsb_cfvo_formula.cpp\

@@ -35,6 +35,7 @@ set(_ooxml_test_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/filled_heap.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/checkbox.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/chart_omitted_val.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_pivot_field_without_items.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/richvalue.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xlsb_cfvo_formula.cpp

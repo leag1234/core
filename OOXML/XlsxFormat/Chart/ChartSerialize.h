@@ -269,15 +269,16 @@ namespace OOX
 		bool ToXml_ST_DispBlanksAs(ST_DispBlanksAs val, std::wstring& sOut);
 		bool FromXml_ST_DispBlanksAs(const std::wstring& val, ST_DispBlanksAs& eOut);
 		
+		// The defaults are those of dml-chart.xsd, where val has one.
 		DEFINE_SIMPLE_TYPE(CGrouping, ST_Grouping, st_groupingSTANDARD)
 		DEFINE_SIMPLE_TYPE(CRadarStyle, ST_RadarStyle, st_radarstyleSTANDARD)
 		DEFINE_SIMPLE_TYPE(CScatterStyle, ST_ScatterStyle, st_scatterstyleMARKER)
 		DEFINE_SIMPLE_TYPE(CShapeType, ST_Shape, st_shapeBOX)
 		DEFINE_SIMPLE_TYPE(CBarGrouping, ST_BarGrouping, st_bargroupingCLUSTERED)
-		DEFINE_SIMPLE_TYPE(CBarDir, ST_BarDir, st_bardirBAR)
+		DEFINE_SIMPLE_TYPE(CBarDir, ST_BarDir, st_bardirCOL)
 		DEFINE_SIMPLE_TYPE(COfPieType, ST_OfPieType, st_ofpietypePIE)
 		DEFINE_SIMPLE_TYPE(CSplitType, ST_SplitType, st_splittypeAUTO)
-		DEFINE_SIMPLE_TYPE(CErrValType, ST_ErrValType, st_errvaltypeSTDERR)
+		DEFINE_SIMPLE_TYPE(CErrValType, ST_ErrValType, st_errvaltypeFIXEDVAL)
 		DEFINE_SIMPLE_TYPE(CErrBarType, ST_ErrBarType, st_errbartypeBOTH)
 		DEFINE_SIMPLE_TYPE(CErrDir, ST_ErrDir, st_errdirX)
 		DEFINE_SIMPLE_TYPE(CTrendlineType, ST_TrendlineType, st_trendlinetypeLINEAR)
@@ -286,16 +287,16 @@ namespace OOX
 		DEFINE_SIMPLE_TYPE(CMarkerStyle, ST_MarkerStyle, st_markerstyleAUTO)
 		DEFINE_SIMPLE_TYPE(CSizeRepresents, ST_SizeRepresents, st_sizerepresentsAREA)
 		DEFINE_SIMPLE_TYPE(CCrossBetween, ST_CrossBetween, st_crossbetweenBETWEEN)
-		DEFINE_SIMPLE_TYPE(CBuiltInUnit, ST_BuiltInUnit, st_builtinunitHUNDREDS)
+		DEFINE_SIMPLE_TYPE(CBuiltInUnit, ST_BuiltInUnit, st_builtinunitTHOUSANDS)
 		DEFINE_SIMPLE_TYPE(CLblAlgn, ST_LblAlgn, st_lblalgnCTR)
-		DEFINE_SIMPLE_TYPE(CTimeUnit, ST_TimeUnit, st_timeunitYEARS)
+		DEFINE_SIMPLE_TYPE(CTimeUnit, ST_TimeUnit, st_timeunitDAYS)
 		DEFINE_SIMPLE_TYPE(CCrosses, ST_Crosses, st_crossesAUTOZERO)
 		DEFINE_SIMPLE_TYPE(CTickLblPos, ST_TickLblPos, st_ticklblposNEXTTO)
 		DEFINE_SIMPLE_TYPE(CTickMark, ST_TickMark, st_tickmarkCROSS)
 		DEFINE_SIMPLE_TYPE(CAxPos, ST_AxPos, st_axposB)
 		DEFINE_SIMPLE_TYPE(COrientation, ST_Orientation, st_orientationMINMAX)
-		DEFINE_SIMPLE_TYPE(CLayoutMode, ST_LayoutMode, st_layoutmodeEDGE)
-		DEFINE_SIMPLE_TYPE(CLayoutTarget, ST_LayoutTarget, st_layouttargetINNER)
+		DEFINE_SIMPLE_TYPE(CLayoutMode, ST_LayoutMode, st_layoutmodeFACTOR)
+		DEFINE_SIMPLE_TYPE(CLayoutTarget, ST_LayoutTarget, st_layouttargetOUTER)
 		DEFINE_SIMPLE_TYPE(CLegendPos, ST_LegendPos, st_legendposR)
 		DEFINE_SIMPLE_TYPE(CDispBlanksAs, ST_DispBlanksAs, st_dispblanksasZERO)
 		DEFINE_SIMPLE_TYPE(CPageSetupOrientation, ST_PageSetupOrientation, st_pagesetuporientationDEFAULT)
@@ -311,17 +312,16 @@ namespace OOX
 			{
 				if (oReader.IsValid())
 				{
-					// unique_ptr so the pointer is released if the attribute macros return early
-					std::unique_ptr<T> pType(new T());
+					// An omitted val means the default of the type, as in <c:legendPos/>.
+					// Set it first, the attribute macros return early.
+					this->m_pPointer = new T();
 
 					WritingElement_ReadAttributes_Start_No_NS(oReader)
-						WritingElement_ReadAttributes_ReadSingle(oReader, L"val", *pType)
+						WritingElement_ReadAttributes_ReadSingle(oReader, L"val", *this->m_pPointer)
 					WritingElement_ReadAttributes_End_No_NS(oReader)
 
 					if (!oReader.IsEmptyNode())
 						oReader.ReadTillEnd();
-
-					this->m_pPointer = pType.release();
 				}
 				else
 					this->m_pPointer = NULL;
@@ -348,10 +348,14 @@ namespace OOX
 			{
 				if (oReader.IsValid())
 				{
+					// An omitted val means true, as in <c:varyColors/>.
+					// Set it first, the attribute macros return early.
+					this->m_pPointer = new bool(true);
+
 					WritingElement_ReadAttributes_Start_No_NS(oReader)
 						if (L"val" == wsName)
 						{
-							this->m_pPointer = new bool(XmlUtils::GetBoolean2(oReader.GetText()));
+							*this->m_pPointer = XmlUtils::GetBoolean2(oReader.GetText());
 							break;
 						}
 					WritingElement_ReadAttributes_End_No_NS(oReader)
