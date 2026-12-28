@@ -66,6 +66,9 @@ public:
 	void start_elapsed(bool value) { elapsed_ = value; }
 	std::wstring elapsed(const std::wstring & element) { const bool value = elapsed_; elapsed_ = false; return value ? L"[" + element + L"]" : element; }
 
+	void locale_date_format(bool value) { locale_date_format_ = value; }
+	bool locale_date_format() const { return locale_date_format_; }
+
 	odf_types::office_value_type::type type() const;
 	void type(odf_types::office_value_type::type t);
 
@@ -80,6 +83,7 @@ public:
 
 private:
 	bool elapsed_ = false;
+	bool locale_date_format_ = false;
 	std::map<std::wstring, std::pair<odf_types::office_value_type::type, std::wstring>> mapFormats;
 		
 	class Impl;

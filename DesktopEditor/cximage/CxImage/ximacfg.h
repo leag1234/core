@@ -54,7 +54,8 @@
 #define CXIMAGE_SUPPORT_RAW 0
 #define CXIMAGE_SUPPORT_PSD 1
 
-#ifndef BUILDING_WASM_MODULE
+// The wasm converters are built without libheif (#226).
+#if !defined(BUILDING_WASM_MODULE) && !defined(__EMSCRIPTEN__)
 #ifdef SUPPORT_LIB_HEIF_SOURCES
 #define CXIMAGE_SUPPORT_HEIF 1
 #else

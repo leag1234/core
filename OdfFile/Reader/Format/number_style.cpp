@@ -104,6 +104,21 @@ void number_style_base::oox_convert_impl(oox::num_format_context & Context)
     }
 
 	Context.start_elapsed(is_elapsed());
+	// LibreOffice writes German locale-sourced numeric dates (DD.MM.YY) without
+	// number:style="long" on day/month. Only all-numeric styles are widened:
+	// German long dates with a month name keep a one-digit day ("1. Dezember").
+	bool numeric_date = true;
+	for (size_t i = 0; i < content_.size(); i++)
+	{
+		const number_month* month = dynamic_cast<const number_month*>(content_[i].get());
+		if ((month && month->is_textual()) || dynamic_cast<const number_day_of_week*>(content_[i].get())) numeric_date = false;
+	}
+	Context.locale_date_format(
+		type == typeNumberDataStyle && numeric_date &&
+		common_data_style_attlist_.number_format_source_ &&
+		*common_data_style_attlist_.number_format_source_ == L"language" &&
+		common_data_style_attlist_.number_language_ &&
+		*common_data_style_attlist_.number_language_ == L"de");
 	if (type == typeNumberDataStyle && common_data_style_attlist_.number_language_)
 	{// the language of the names of months and days: [$-40C]
 		bool names = false;
@@ -682,7 +697,7 @@ void number_day::add_child_element( xml::sax * Reader, const std::wstring & Ns, 
 void number_day::oox_convert(oox::num_format_context & Context)
 {
     std::wostream & strm = Context.output();
-    if (number_style_.get_value_or(L"short") == L"long")
+    if (Context.locale_date_format() || number_style_.get_value_or(L"short") == L"long")
     {
         strm << L"dd";
     }
@@ -776,7 +791,7 @@ void number_month::oox_convert(oox::num_format_context & Context)
     std::wostream & strm = Context.output();
     if (!number_textual_.get_value_or(false))
     {
-        if (number_style_.get_value_or(L"short") == L"long")
+        if (Context.locale_date_format() || number_style_.get_value_or(L"short") == L"long")
         {
             strm << L"mm";
         }

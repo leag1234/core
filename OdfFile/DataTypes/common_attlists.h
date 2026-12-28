@@ -583,6 +583,7 @@ public:
     _CP_OPT(std::wstring)	number_country_;
     _CP_OPT(std::wstring)	number_title_;
     _CP_OPT(Bool)			number_volatile_;
+    _CP_OPT(std::wstring)	number_format_source_;
     _CP_OPT(std::wstring)	number_transliteration_format_;
     _CP_OPT(std::wstring)	number_transliteration_language_;
     _CP_OPT(std::wstring)	number_transliteration_country_;

@@ -64,6 +64,7 @@ add_core_gtest(
             odt2docx_fields.cpp
             chart_series_name.cpp
             ods2xlsx_chart_axis_parent_date_style.cpp
+            ods2xlsx_date_style_locale_source.cpp
             xlsx2ods_sheet_background.cpp
             xlsx2ods_system_colours.cpp
             docx2odt_style_parent_cycle.cpp

@@ -41,6 +41,17 @@
 #include "heif.h"
 #include "../../common/File.h"
 
+#ifdef __EMSCRIPTEN__
+// The wasm converters are built without libheif: answer "not HEIF" instead of
+// calling imports that do not exist there, which aborted the conversion (#226).
+namespace NSHeif {
+	bool CHeifFile::isHeif(const std::wstring&) { return false; }
+	bool CHeifFile::isHeif(BYTE*, DWORD) { return false; }
+	bool CHeifFile::Open(CBgraFrame*, const std::wstring&, bool) { return false; }
+	bool CHeifFile::Open(CBgraFrame*, BYTE*, DWORD, bool) { return false; }
+}
+#else
+
 #include <libheif/heif.h>
 
 #include <memory>
@@ -148,3 +159,4 @@ namespace NSHeif {
 		return Decode(buffer, size, frame, isRGBA);
 	}
 }
+#endif // __EMSCRIPTEN__

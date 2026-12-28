@@ -856,6 +856,7 @@ void common_data_style_attlist::add_attributes( const xml::attributes_wc_ptr & A
     CP_APPLY_ATTR(L"number:country",					number_country_);
     CP_APPLY_ATTR(L"number:title",						number_title_);
     CP_APPLY_ATTR(L"number:volatile",					number_volatile_);
+    CP_APPLY_ATTR(L"number:format-source",				number_format_source_);
     CP_APPLY_ATTR(L"number:transliteration-format",		number_transliteration_format_);
     CP_APPLY_ATTR(L"number:transliteration-language",	number_transliteration_language_);
     CP_APPLY_ATTR(L"number:transliteration-country",	number_transliteration_country_);
@@ -869,6 +870,7 @@ void common_data_style_attlist::serialize(CP_ATTR_NODE)
     CP_XML_ATTR_OPT(L"number:country",					number_country_);
     CP_XML_ATTR_OPT(L"number:title",					number_title_);
     CP_XML_ATTR_OPT(L"number:volatile",					number_volatile_);
+    CP_XML_ATTR_OPT(L"number:format-source",				number_format_source_);
     CP_XML_ATTR_OPT(L"number:transliteration-format",	number_transliteration_format_);
     CP_XML_ATTR_OPT(L"number:transliteration-language", number_transliteration_language_);
     CP_XML_ATTR_OPT(L"number:transliteration-country",	number_transliteration_country_);

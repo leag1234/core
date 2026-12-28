@@ -66,6 +66,7 @@ public:
         current_style_name_ = L"";
         stream_.str(std::wstring());  
         in_convert_style_ = false;
+        locale_date_format_ = false;
 		type_ = odf_types::office_value_type::Custom;
     }
 
@@ -75,7 +76,8 @@ public:
 
 	odf_types::office_value_type type_ = odf_types::office_value_type::Custom;
 
-    bool in_convert_style_;
+	bool in_convert_style_;
+	bool locale_date_format_ = false;
 };
 
 num_format_context::num_format_context(odf_reader::odf_read_context & odfContext): odf_context_(odfContext), impl_(new Impl()), impl2_(new Impl2())

@@ -8627,8 +8627,18 @@ int BinaryOtherTableReader::ReadOtherTableContent(BYTE type, long length, void* 
 	}
 	else if (c_oSer_OtherType::Theme == type)
 	{
+		m_oBufferedStream.m_pRels->Clear();
+		m_oBufferedStream.m_pRels->StartTheme();
 		m_oSaveParams.pTheme = new PPTX::Theme(nullptr);
 		m_oSaveParams.pTheme->fromPPTY(&m_oBufferedStream);
+		m_oBufferedStream.m_pRels->CloseRels();
+
+		if (m_oBufferedStream.m_pRels->m_lNextRelsID > 1)
+		{
+			std::wstring sThemeRelsDir = m_oSaveParams.sThemePath + FILE_SEPARATOR_STR + L"_rels";
+			NSDirectory::CreateDirectories(sThemeRelsDir);
+			m_oBufferedStream.m_pRels->SaveRels(sThemeRelsDir + FILE_SEPARATOR_STR + L"theme1.xml.rels");
+		}
 	}
 	else
 		res = c_oSerConstants::ReadUnknown;
@@ -10107,4 +10117,3 @@ void BinaryFileReader::initWorkbook(OOX::Spreadsheet::CWorkbook* pWorkbook)
 }
 
 }
-
