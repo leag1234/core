@@ -67,6 +67,34 @@ class ParseDefines(unittest.TestCase):
         self.assertEqual(find_enum(docy, "c_oSerTableTypes").members["Document"], 6)
 
 
+READERS = """
+Binary_CommonReader oBinary_CommonReader;
+int Binary_CommonReader::ReadBorder(BYTE type, long length, void* poResult)
+{
+	if ( c_oSerBorderType::Space == type )
+		pBorder->m_oSpace->SetValue(m_oBufferedStream.GetDouble());
+	return res;
+}
+int Binary_pPrReader::ReadBorder(BYTE type, long length, void* poResult)
+{
+	return oBinary_CommonReader.ReadBorder(type, length, poResult);
+}
+"""
+
+
+class ReadSchema(unittest.TestCase):
+    def test_a_reader_that_calls_another_has_the_records_of_that_one(self):
+        import tempfile
+        from binformat_schema import READER_SOURCES, build_schema
+        with tempfile.TemporaryDirectory() as d:
+            source = Path(d) / READER_SOURCES["DOCY"][0]
+            source.parent.mkdir(parents=True)
+            source.write_text(READERS, encoding="utf-8")
+            functions = build_schema(d, "DOCY").functions
+        self.assertEqual(functions["Binary_pPrReader::ReadBorder"],
+                         {"enum": "c_oSerBorderType", "members": {"Space": ("double100k", None)}})
+
+
 class CompareRules(unittest.TestCase):
     def run_compare(self, head_text):
         report = check.Report()

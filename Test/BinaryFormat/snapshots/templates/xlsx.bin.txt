@@ -325,7 +325,7 @@ table Styles(2) @3001 span=295
   Fonts(6) len=47
     Font(7) len=42
       Color(1) Variable len=3
-        #2 Byte: 1
+        Theme(2) Byte: 1
       RFont(4) Variable len=14
         utf16 'Calibri'
       Scheme(9) Byte: 1
