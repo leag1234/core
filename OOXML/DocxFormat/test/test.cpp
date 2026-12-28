@@ -579,10 +579,12 @@ TEST(DocxAutoSpace, FromXmlToXml_KeepsAutoSpaceDEAndDNBeforeBidi)
 	ASSERT_TRUE(oPPr.m_oAutoSpaceDN.IsInit());
 	EXPECT_FALSE(oPPr.m_oAutoSpaceDE->m_oVal.ToBool());
 	EXPECT_FALSE(oPPr.m_oAutoSpaceDN->m_oVal.ToBool());
-	EXPECT_NE(sOut.find(L"<w:autoSpaceDE w:val=\"0\"/>"), std::wstring::npos);
-	EXPECT_NE(sOut.find(L"<w:autoSpaceDN w:val=\"0\"/>"), std::wstring::npos);
+	EXPECT_NE(sOut.find(L"<w:autoSpaceDE w:val=\"false\" />"), std::wstring::npos);
+	EXPECT_NE(sOut.find(L"<w:autoSpaceDN w:val=\"false\" />"), std::wstring::npos);
 	EXPECT_LT(sOut.find(L"<w:autoSpaceDE"), sOut.find(L"<w:bidi"));
 	EXPECT_LT(sOut.find(L"<w:autoSpaceDN"), sOut.find(L"<w:bidi"));
+}
+
 // CNumPicBullet::toXML() must write the numPicBulletId attribute name and the
 // picture (DrawingML or VML) it holds.
 namespace
