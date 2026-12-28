@@ -17,7 +17,7 @@ Each entry names the licence, its text in `LICENSES/` (taken from the library's 
 - nlohmann-json ([MIT](LICENSES/LicenseRef-nlohmann-json.txt), [65ee684](https://github.com/nlohmann/json/blob/65ee68451d8eb2b5f3a30b410476ab83deb3289b/LICENSE.MIT))
 - utf8cpp ([BSL-1.0](LICENSES/LicenseRef-utf8cpp.txt), [3d1ff6d](https://github.com/nemtrif/utfcpp/blob/3d1ff6dbf54e471c846dff55dda6c8ee10c0ee5c/LICENSE))
 - cryptopp ([BSL-1.0](LICENSES/LicenseRef-cryptopp.txt), [843d74c](https://github.com/weidai11/cryptopp/blob/843d74c7c97f9e19a615b8ff3c0ca06599ca501b/License.txt))
-- openssl ([Apache-2.0](LICENSES/LicenseRef-openssl.txt), [openssl-4.0.1](https://github.com/openssl/openssl/blob/openssl-4.0.1/LICENSE.txt))
+- openssl ([Apache-2.0](LICENSES/LicenseRef-openssl.txt), [openssl-4.0.4](https://github.com/openssl/openssl/blob/openssl-4.0.4/LICENSE.txt))
 - v8 ([BSD-3-Clause](LICENSES/LicenseRef-v8.txt), [14.6.202.34](https://github.com/v8/v8/blob/14.6.202.34/LICENSE))
 - brotli ([MIT](LICENSES/LicenseRef-brotli.txt), [db24a98](https://github.com/google/brotli/blob/db24a98aed38a16de78cc05ca15cdd8dc2a0d92d/LICENSE))
 - cef ([BSD-3-Clause](LICENSES/LicenseRef-cef.txt), [156.0.15+gcf671c0](https://github.com/chromiumembedded/cef/blob/cf671c072925b27823a61181152f4f288e8e4306/LICENSE.txt))
