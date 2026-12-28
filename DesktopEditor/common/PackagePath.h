@@ -2,16 +2,20 @@
 // Package paths must stay inside their extraction root before filesystem access.
 #ifndef ELIXIR_PACKAGE_PATH_H
 #define ELIXIR_PACKAGE_PATH_H
+#if defined(_WIN32) || defined(_WIN64)
+#include <windows.h>
+#else
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+// Included after windows.h: they undefine its CreateFile, CreateDirectory, etc.
 #include "File.h"
+#include "Directory.h"
 #include <vector>
 #include <algorithm>
 #include <cwctype>
 #include <cstdlib>
 #include <cerrno>
-#if !defined(_WIN32) && !defined(_WIN64)
-#include <sys/stat.h>
-#include <unistd.h>
-#endif
 namespace NSPackagePath {
 // Win32 aliases must never change the destination after lexical validation.
 inline bool WindowsComponent(const std::wstring& part) {
