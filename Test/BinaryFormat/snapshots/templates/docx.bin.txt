@@ -7975,29 +7975,29 @@ table Document(6) @43115 span=187
         rPr(1) len=0
         Content(8) len=0
   sectPr(4) len=109
-    #0 len=15
-      #0 Double: 210.009 (i32 21000861)
-      #1 Double: 297.004 (i32 29700360)
-      #2 Byte: 0
-    #1 len=36
-      #0 Double: 30.0038 (i32 3000375)
-      #1 Double: 20.0025 (i32 2000250)
-      #2 Double: 14.9931 (i32 1499305)
-      #3 Double: 20.0025 (i32 2000250)
-      #4 Double: 12.506 (i32 1250597)
-      #5 Double: 12.506 (i32 1250597)
-    #2 len=3
-      #2 Byte: 3
-    #8 len=30
-      #0 len=1
+    pgSz(0) len=15
+      W(0) Double: 210.009 (i32 21000861)
+      H(1) Double: 297.004 (i32 29700360)
+      Orientation(2) Byte: 0
+    pgMar(1) len=36
+      Left(0) Double: 30.0038 (i32 3000375)
+      Top(1) Double: 20.0025 (i32 2000250)
+      Right(2) Double: 14.9931 (i32 1499305)
+      Bottom(3) Double: 20.0025 (i32 2000250)
+      Header(4) Double: 12.506 (i32 1250597)
+      Footer(5) Double: 12.506 (i32 1250597)
+    setting(2) len=3
+      SectionType(2) Byte: 3
+    cols(8) len=30
+      EqualWidth(0) len=1
         u8 1
-      #1 len=4
+      Num(1) len=4
         i32 1
-      #2 len=1
+      Sep(2) len=1
         u8 0
-      #3 len=4
-        #196 Short: 0
-    #10 len=0
+      Space(3) len=4
+        i32 708
+    footnotePr(10) len=0
 table HdrFtr(4) @43302 span=4
   (empty)
 table Footnotes(10) @43306 span=232

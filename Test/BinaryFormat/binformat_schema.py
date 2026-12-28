@@ -88,6 +88,8 @@ _CALL = re.compile(r"\b(\w+)\s*(?:\.|->)\s*(Read\w*)\s*\(\s*(?:length|stLen|nLen
 _THISCALL = re.compile(r"(?<![\.\w>])(?:this->)?(Read\w*)\s*\(\s*(?:length|stLen)\b")
 _GETTER = re.compile(r"\bm_oBufferedStream\s*\.\s*(" + "|".join(GETTERS) + r")\s*\(")
 _DECL = re.compile(r"\b(Binary\w*Reader\w*|\w+TableReader)\s*[&*]?\s+(\w+)\s*[;(=]")
+# A reader that hands its records to another one: return obj.ReadX(type, length, poResult);
+_FORWARD = re.compile(r"\s*return\s+((?:\w+\s*(?:\.|->)\s*)?Read\w*)\s*\(\s*type\b")
 
 
 def _strip(text):
@@ -198,6 +200,7 @@ def build_schema(core_root, fmt):
     # Member/local reader objects: variable name -> reader class (format-wide approximation).
     var_class = {}
     seek_members = {}
+    forwards = {}  # "Class::Func" -> the "Class::Func" it hands its records to
     for rel in READER_HEADERS.get(fmt, []) + READER_SOURCES.get(fmt, []):
         path = root / rel
         if path.exists():
@@ -215,6 +218,9 @@ def build_schema(core_root, fmt):
             qname = f"{cls}::{fn}"
             if re.match(r"\s*BYTE\s+type\s*,", params):
                 schema.functions[qname] = _scan_type_function(cls, body, var_class)
+                forward = _FORWARD.match(body)
+                if forward:
+                    forwards[qname] = _resolve(cls, forward.group(1), var_class)
             elif "mapPos" in params and _SEEK.search(body):
                 info = _scan_type_function(cls, body, var_class, seek=True)
                 seek = seek_members.setdefault(cls, {"enum": info["enum"], "members": {}})
@@ -224,6 +230,9 @@ def build_schema(core_root, fmt):
                 reads = list(_READ.finditer(body))
                 if len(reads) == 1:
                     schema.wrappers[qname] = (f"r{reads[0].group(1)}", _resolve(cls, reads[0].group(2), var_class))
+    for qname, target in forwards.items():
+        if target in schema.functions:
+            schema.functions[qname] = schema.functions[target]
     for qname, info in schema.functions.items():
         cls = qname.split("::")[0]
         if qname.endswith("SeekPositions") and cls in seek_members:
