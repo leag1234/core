@@ -70,6 +70,23 @@ std::wstring number_style_base::get_style_name() const
     return common_data_style_attlist_.style_name_.get_value_or(L"");
 }
 
+namespace
+{
+// The language of a data style. LibreOffice does not write number:language when it is the language of its own
+// regional settings: the language is then only in the default cell style of the document.
+std::wstring data_style_language(const _CP_OPT(std::wstring) & language, odf_read_context & odfContext)
+{
+	if (language)
+		return *language;
+
+	const style_instance * defaultStyle = odfContext.styleContainer().style_default_by_type(odf_types::style_family::TableCell);
+	const style_content * content = defaultStyle ? defaultStyle->content() : NULL;
+	const style_text_properties * textProperties = content ? content->get_style_text_properties() : NULL;
+
+	return textProperties ? textProperties->content_.fo_language_.get_value_or(L"") : L"";
+}
+}
+
 void number_style_base::oox_convert_impl(oox::num_format_context & Context) 
 {
     std::wstring style_name = common_data_style_attlist_.style_name_.get_value_or(L"");
@@ -117,8 +134,7 @@ void number_style_base::oox_convert_impl(oox::num_format_context & Context)
 		type == typeNumberDataStyle && numeric_date &&
 		common_data_style_attlist_.number_format_source_ &&
 		*common_data_style_attlist_.number_format_source_ == L"language" &&
-		common_data_style_attlist_.number_language_ &&
-		*common_data_style_attlist_.number_language_ == L"de");
+		data_style_language(common_data_style_attlist_.number_language_, Context.odf_context_) == L"de");
 	if (type == typeNumberDataStyle && common_data_style_attlist_.number_language_)
 	{// the language of the names of months and days: [$-40C]
 		bool names = false;
